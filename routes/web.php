@@ -95,8 +95,14 @@ Route::prefix('events')->name('events.')->group(function () {
     Route::get('/featured', fn () => redirect()->route('events.index', [], 301))->name('featured');
     // Online registration was retired: old links go to the event page instead.
     Route::get('/{slug}/register', fn (string $slug) => redirect()->route('events.show', $slug, 301))->name('register.form');
+    // Events set to "Register and pay": the visitor's details, then Paystack bank transfer.
+    Route::post('/{slug}/register', [\App\Http\Controllers\EventRegistrationController::class, 'store'])->middleware('throttle:10,1')->name('register.submit');
+    Route::get('/payment/return', [\App\Http\Controllers\EventRegistrationController::class, 'paymentReturn'])->middleware('throttle:60,1')->name('payment.return');
     Route::get('/{slug}', [EventController::class, 'show'])->name('show');
 });
+
+// Paystack calls this itself (no browser, so no CSRF token). It is accepted only with a valid signature.
+Route::post('/webhooks/paystack', [\App\Http\Controllers\EventRegistrationController::class, 'webhook'])->middleware('throttle:120,1')->name('webhooks.paystack');
 
 /*
 |--------------------------------------------------------------------------
@@ -189,6 +195,9 @@ Route::middleware(['auth', 'role:admin'])->prefix('ctrl-panel-v2')->group(functi
         Route::get('/{event}/dashboard', [AdminEventController::class, 'dashboard'])->name('dashboard');
         Route::put('/{event}', [AdminEventController::class, 'update'])->name('update');
         Route::delete('/{event}', [AdminEventController::class, 'destroy'])->name('destroy');
+        // Paid registrations for one event.
+        Route::get('/{event}/payments', [\App\Http\Controllers\Admin\AdminEventOrderController::class, 'index'])->name('orders');
+        Route::get('/{event}/payments/export', [\App\Http\Controllers\Admin\AdminEventOrderController::class, 'export'])->name('orders.export');
         Route::post('/{event}/page', [AdminEventController::class, 'createPage'])->name('page.create');
         Route::post('/{event}/page/recap', [AdminEventController::class, 'addRecap'])->name('page.recap');
     });
@@ -276,48 +285,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('ctrl-panel-v2')->group(functi
 | Dynamic Page Builder Routes
 |--------------------------------------------------------------------------
 */
-$pageReservedSlugs = [
-    'about',
-    'academy',
-    'cart',
-    'course-content',
-    'email-access',
-    'profile',
-    'student',
-    'verify',
-    'wishlist',
-    'ajax',
-    'api',
-    'blog',
-    'checkout',
-    'confirm-password',
-    'contact',
-    'consultancy',
-    'course',
-    'ctrl-panel-v2',
-    'enroll',
-    'events',
-    'forgot-password',
-    'gallery',
-    'login',
-    'logout',
-    'my-courses',
-    'newsletter',
-    'password',
-    'payment',
-    'register',
-    'reset-password',
-    'scholarships',
-    'services',
-    'shop',
-    'storage',
-    'up',
-    'user',
-    'verify-email',
-    'privacy-policy',
-    'terms',
-    'p',
-];
+$pageReservedSlugs = \App\Support\PageBlueprint::reservedSlugs();
 
 $pageReservedPattern = implode('|', array_map(fn ($slug) => preg_quote($slug, '#'), $pageReservedSlugs));
 

@@ -20,6 +20,7 @@ final class PageBlueprint
             'form',
             'events_grid',
             'event_facts',
+            'event_registration',
             'cta_band',
             'faq_list',
             'feature_grid',
@@ -52,13 +53,46 @@ final class PageBlueprint
     /** Sections built in the current design. Pages that use them scroll natively so jump links and keyboard focus work. */
     public static function modernTypes(): array
     {
-        return ['page_header', 'rich_text', 'stats', 'form', 'events_grid', 'event_facts', 'cta_band', 'faq_list', 'feature_grid', 'steps', 'quote_list', 'contact_info'];
+        return ['page_header', 'rich_text', 'stats', 'form', 'events_grid', 'event_facts', 'event_registration', 'cta_band', 'faq_list', 'feature_grid', 'steps', 'quote_list', 'contact_info'];
     }
 
     /** Types offered when adding a section. The two older form blocks keep rendering but are no longer offered. */
     public static function pickerTypes(): array
     {
         return array_values(array_diff(self::allowedTypes(), ['form_dark', 'form_light']));
+    }
+
+    /** Style options offered per block type in the editor. Types not listed have a single "default" style. */
+    public static function variants(): array
+    {
+        return array_merge(array_fill_keys(self::allowedTypes(), ['default']), [
+            'hero'        => ['default', 'minimal', 'with_video'],
+            'overview'    => ['cards', 'timeline'],
+            'about'       => ['default', 'split'],
+            'sections'    => ['default', 'carousel'],
+            'gallary'     => ['grid', 'masonry'],
+            'testimonial' => ['slider', 'grid', 'featured'],
+            'faq'         => ['accordion', 'tabs'],
+            'closing_cta' => ['default', 'split'],
+        ]);
+    }
+
+    /**
+     * Top-level paths owned by the site itself. A page cannot take one of these slugs: the real
+     * route would win and the page would be unreachable.
+     */
+    public static function reservedSlugs(): array
+    {
+        return [
+            // Retired features: kept so old links keep returning 404 (a page here would also turn POSTs into 405).
+            'academy', 'cart', 'checkout', 'course', 'course-content', 'email-access', 'enroll', 'my-courses',
+            'payment', 'profile', 'register', 'scholarships', 'shop', 'student', 'user', 'verify', 'wishlist',
+            // Live site paths.
+            'about', 'ajax', 'api', 'blog', 'booking', 'confirm-password', 'consultancy', 'contact',
+            'ctrl-panel-v2', 'events', 'f', 'forgot-password', 'gallery', 'login', 'logout', 'newsletter',
+            'p', 'password', 'privacy-policy', 'reset-password', 'services', 'sitemap.xml', 'storage', 'webhooks',
+            'terms', 'up', 'verify-email',
+        ];
     }
 
     public static function ensureValidType(string $type): void
@@ -99,6 +133,9 @@ final class PageBlueprint
                 'body'  => ['required', 'string', 'max:30000'],
                 'width' => ['nullable', Rule::in(['narrow', 'wide'])],
                 'tone'  => ['nullable', Rule::in(['white', 'tint'])],
+                'image'      => $fileImg,
+                'image_alt'  => ['nullable', 'string', 'max:160'],
+                'image_side' => ['nullable', Rule::in(['left', 'right'])],
             ],
 
             /* ================= STATS ================= */
@@ -116,7 +153,11 @@ final class PageBlueprint
                 'form_id' => ['required', 'integer', 'exists:forms,id'],
                 'title'   => ['nullable', 'string', 'max:160'],
                 'intro'   => ['nullable', 'string', 'max:400'],
+                'anchor'  => ['nullable', 'string', 'max:40', 'regex:/^[a-z][a-z0-9_-]*$/'],
                 'tone'    => ['nullable', Rule::in(['white', 'tint', 'navy'])],
+                'image'      => $fileImg,
+                'image_alt'  => ['nullable', 'string', 'max:160'],
+                'image_side' => ['nullable', Rule::in(['left', 'right'])],
             ],
 
             /* ================= EVENTS LIST ================= */
@@ -139,6 +180,20 @@ final class PageBlueprint
                 'button_link' => self::linkRule(),
             ],
 
+            /* ================= EVENT REGISTRATION (pay by bank transfer through Paystack) ================= */
+            'event_registration' => [
+                'title'       => ['nullable', 'string', 'max:160'],
+                'intro'       => ['nullable', 'string', 'max:400'],
+                'button_text' => ['nullable', 'string', 'max:60'],
+                'secondary_text' => ['nullable', 'string', 'max:60'],
+                'secondary_link' => self::linkRule(),
+                'anchor'      => ['nullable', 'string', 'max:40', 'regex:/^[a-z][a-z0-9_-]*$/'],
+                'tone'        => ['nullable', Rule::in(['white', 'tint', 'navy'])],
+                'image'       => $fileImg,
+                'image_alt'   => ['nullable', 'string', 'max:160'],
+                'image_side'  => ['nullable', Rule::in(['left', 'right'])],
+            ],
+
             /* ================= FAQ LIST ================= */
             'faq_list' => [
                 'title'       => ['nullable', 'string', 'max:160'],
@@ -156,6 +211,7 @@ final class PageBlueprint
                 'tone'            => ['nullable', Rule::in(['white', 'tint', 'navy'])],
                 'columns'         => ['nullable', Rule::in(['2', '3', '4'])],
                 'items'           => ['required', 'array', 'min:1', 'max:12'],
+                'items.*.icon'    => ['nullable', 'string', 'max:60', 'regex:/^bi-[a-z0-9-]+$/'],
                 'items.*.title'   => ['required', 'string', 'max:100'],
                 'items.*.text'    => ['nullable', 'string', 'max:400'],
                 'items.*.link_text' => ['nullable', 'string', 'max:60'],
@@ -201,6 +257,8 @@ final class PageBlueprint
                 'primary_link'   => self::linkRule(),
                 'secondary_text' => ['nullable', 'string', 'max:60'],
                 'secondary_link' => self::linkRule(),
+                'image'          => $fileImg,
+                'image_alt'      => ['nullable', 'string', 'max:160'],
             ],
 
             /* ================= HERO (legacy) ================= */
@@ -242,22 +300,6 @@ final class PageBlueprint
                 'items.*.icon_bi'   => ['nullable', 'string', 'max:100'],
                 'items.*.subtitle'  => ['required_with:items', 'string', 'max:160'],
                 'items.*.text'      => ['nullable', 'string', 'max:400'],
-                'items.*.link_text' => ['nullable', 'string', 'max:60'],
-                'items.*.link'      => self::linkRule(),
-            ],
-
-            /* ================= HOW IT WORKS ================= */
-            'how_it_works' => [
-                'layout'            => ['nullable', Rule::in(['slider', 'stack'])],
-                'title'             => ['required', 'string', 'max:160'],
-                'subtitle'          => ['nullable', 'string', 'max:320'],
-                'items'             => ['required', 'array', 'min:2', 'max:12'],
-                'items.*.title'     => ['required', 'string', 'max:120'],
-                'items.*.subtitle'  => ['nullable', 'string', 'max:160'],
-                'items.*.text'      => ['nullable', 'string', 'max:600'],
-                'items.*.list'      => ['nullable', 'array', 'max:10'],
-                'items.*.list.*'    => ['required_with:items.*.list', 'string', 'max:140'],
-                'items.*.image'     => $fileImg, // file upload
                 'items.*.link_text' => ['nullable', 'string', 'max:60'],
                 'items.*.link'      => self::linkRule(),
             ],

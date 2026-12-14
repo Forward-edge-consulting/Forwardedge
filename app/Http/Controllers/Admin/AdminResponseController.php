@@ -86,6 +86,7 @@ class AdminResponseController extends Controller
             ->with('form:id,name')
             ->whereNotNull('email')
             ->where('consent_given', true)
+            ->marketingAllowed()
             ->when($request->integer('form'), fn ($q, $id) => $q->where('form_id', $id))
             ->when($scope === 'new', fn ($q) => $q->whereNull('exported_at'))
             ->orderBy('created_at');

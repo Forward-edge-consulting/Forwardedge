@@ -23,6 +23,12 @@ class FormSubmission extends Model
         'resource_downloaded_at' => 'datetime',
     ];
 
+    /** A paid-event registration. Its consent covers processing the registration; marketing needs the separate opt-in on the order. */
+    public function eventOrder(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(EventOrder::class);
+    }
+
     public function form(): BelongsTo
     {
         return $this->belongsTo(Form::class);
@@ -31,7 +37,14 @@ class FormSubmission extends Model
     /** Contacts ready for a marketing import: have an email, agreed to be emailed, not exported yet. */
     public function scopeReadyToExport(Builder $query): Builder
     {
-        return $query->whereNotNull('email')->where('consent_given', true)->whereNull('exported_at');
+        return $query->whereNotNull('email')->where('consent_given', true)->whereNull('exported_at')->marketingAllowed();
+    }
+
+    /** Registrants are marketed to only if they ticked the separate opt-in. Everyone else is unaffected. */
+    public function scopeMarketingAllowed(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $q) => $q->whereDoesntHave('eventOrder')
+            ->orWhereHas('eventOrder', fn ($o) => $o->where('marketing_opt_in', true)));
     }
 
     public function scopeNotExported(Builder $query): Builder

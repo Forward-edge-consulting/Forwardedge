@@ -1,0 +1,211 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Mail\BuilderFormAutoReply;
+use App\Mail\FormSubmissionNotification;
+use App\Models\Event;
+use App\Models\EventOrder;
+use App\Models\Form;
+use App\Models\Page;
+use Carbon\Carbon;
+use Database\Seeders\CybersecurityForBusinessPageSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class CybersecurityForBusinessSeederTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private string $photoDir;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // A private, empty photo folder, so the real one (with the approved photo) is never touched.
+        $this->photoDir = sys_get_temp_dir() . '/fe-seed-' . uniqid();
+        mkdir($this->photoDir);
+        config(['seeders.cybersecurity_photo_dir' => $this->photoDir]);
+    }
+
+    protected function tearDown(): void
+    {
+        array_map('unlink', glob($this->photoDir . '/*') ?: []);
+        @rmdir($this->photoDir);
+        parent::tearDown();
+    }
+
+    public function test_it_builds_a_linked_draft_event_and_page_that_render_once_published(): void
+    {
+        Storage::fake('public');
+        $this->travelTo(Carbon::parse('2026-12-14 12:00:00'));
+        config(['services.paystack.secret' => 'sk_test_x']);
+        $this->seed(CybersecurityForBusinessPageSeeder::class);
+
+        $event = Event::where('slug', 'cybersecurity-for-business')->firstOrFail();
+        $page = Page::where('slug', 'cybersecurity-for-business')->firstOrFail();
+
+        $this->assertSame('draft', $event->status);
+        $this->assertSame('draft', $page->status);
+        $this->assertSame($event->id, $page->pageable_id);
+        $this->assertSame('register', $event->cta_type);
+        $this->assertSame(7500000, $event->feeKobo());
+        $this->assertSame($event->cta_form_id, Form::where('slug', 'cybersecurity-training-registration')->value('id'));
+        $this->assertSame('2027-01-12', $event->start_date->toDateString());
+        $this->assertSame('2027-01-14', $event->end_date->toDateString());
+        $this->assertSame(15, $page->blocks()->count());
+        $this->assertSame(['page_header', 'event_facts', 'feature_grid', 'rich_text', 'feature_grid', 'rich_text', 'rich_text', 'rich_text', 'cta_band', 'feature_grid', 'event_registration', 'form', 'faq_list', 'contact_info', 'cta_band'], $page->blocks()->pluck('type')->all());
+        $this->get('/cybersecurity-for-business')->assertNotFound();
+
+        $page->update(['status' => 'published']);
+        $this->get('/cybersecurity-for-business')->assertOk()
+            ->assertSee('Registration for this event is not open yet.')
+            ->assertDontSee(route('events.register.submit', $event->slug));
+        $event->update(['status' => 'published']);
+        $this->get('/cybersecurity-for-business')->assertOk()
+            ->assertSee('Is Your Organisation Keeping Up?')
+            ->assertSee('Request Corporate Invoice')
+            ->assertSee('id="register"', false)
+            ->assertSee('id="corporate"', false)
+            ->assertSeeInOrder(['id="register"', 'href="#corporate"', 'id="corporate"'], false)
+            ->assertSee('₦75,000')
+            ->assertSee('Continue to pay by bank transfer')
+            ->assertSee('name="answers[email]"', false)
+            ->assertDontSee('[Insert');
+
+        $this->assertNull($event->thumbnail, 'no site image is reused when no photo is supplied');
+        $this->assertSame(0, $page->blocks()->get()->filter(fn ($b) => !empty($b->data['image']))->count());
+    }
+
+    public function test_a_supplied_photo_is_used_for_the_hero_and_the_event_with_separate_copies(): void
+    {
+        Storage::fake('public');
+        $dir = $this->photoDir;
+        file_put_contents($dir . '/hero.jpg', 'fake-jpg-bytes');
+        file_put_contents($dir . '/day2.png', 'fake-png-bytes');
+        file_put_contents($dir . '/corporate.jpg', 'corporate-photo-bytes');
+        file_put_contents($dir . '/photos.json', json_encode(['hero' => 'Security professionals in a workshop', 'day2' => 'A server room']));
+
+        $this->seed(CybersecurityForBusinessPageSeeder::class);
+
+        $event = Event::where('slug', 'cybersecurity-for-business')->firstOrFail();
+        $hero = Page::where('slug', 'cybersecurity-for-business')->firstOrFail()->blocks()->first()->data;
+
+        $this->assertSame('blocks/page_header/cybersecurity-for-business-hero-2027.jpg', $hero['image']);
+        $this->assertSame('Security professionals in a workshop', $hero['image_alt']);
+        $this->assertSame('events/thumbnails/cybersecurity-for-business-hero-2027.jpg', $event->thumbnail);
+        Storage::disk('public')->assertExists($hero['image']);
+        Storage::disk('public')->assertExists($event->thumbnail);
+
+        $day2 = Page::where('slug', 'cybersecurity-for-business')->firstOrFail()->blocks()->get()->first(fn ($b) => str_starts_with($b->data['title'] ?? '', 'Day 2'))->data;
+        $this->assertSame('blocks/rich_text/cybersecurity-for-business-day2-2027.png', $day2['image']);
+        $this->assertSame('A server room', $day2['image_alt']);
+        $this->assertSame('left', $day2['image_side']);
+        $invoice = Page::where('slug', 'cybersecurity-for-business')->firstOrFail()->blocks()->where('type', 'form')->firstOrFail();
+        $this->assertSame('blocks/form/cybersecurity-for-business-corporate-2027.jpg', $invoice->data['image']);
+        Storage::disk('public')->assertExists($invoice->data['image']);
+    }
+
+    public function test_running_it_twice_changes_nothing_and_keeps_admin_edits(): void
+    {
+        Storage::fake('public');
+        $this->seed(CybersecurityForBusinessPageSeeder::class);
+        $page = Page::where('slug', 'cybersecurity-for-business')->firstOrFail();
+        $page->blocks()->first()->update(['data' => ['title' => 'Edited by an admin']]);
+        $page->update(['status' => 'published']);
+
+        $this->seed(CybersecurityForBusinessPageSeeder::class);
+
+        $this->assertSame(1, Event::where('slug', 'cybersecurity-for-business')->count());
+        $this->assertSame(1, Page::where('slug', 'cybersecurity-for-business')->count());
+        $this->assertSame(2, Form::whereIn('slug', ['cybersecurity-training-registration', 'cybersecurity-training-corporate-invoice'])->count());
+        $this->assertSame('published', $page->fresh()->status);
+        $this->assertSame('Edited by an admin', $page->blocks()->first()->data['title']);
+    }
+
+    public function test_the_invoice_photo_is_backfilled_without_rebuilding_sections(): void
+    {
+        $disk = Storage::fake('public');
+        $this->seed(CybersecurityForBusinessPageSeeder::class);
+        $page = Page::where('slug', 'cybersecurity-for-business')->firstOrFail();
+        $invoice = $page->blocks()->where('type', 'form')->firstOrFail();
+        $registration = $page->blocks()->where('type', 'event_registration')->firstOrFail();
+        $photo = 'blocks/form/cybersecurity-for-business-corporate-2027.jpg';
+        $alt = 'Colleagues reviewing paperwork';
+
+        // Simulate an existing page created before the photo and the secondary link were available.
+        $invoice->update(['data' => ['title' => 'Edited invoice heading', 'intro' => 'Edited invoice intro'] + $invoice->data]);
+        $registration->update(['data' => array_diff_key($registration->data, array_flip(['secondary_text', 'secondary_link']))]);
+        file_put_contents($this->photoDir . '/corporate.jpg', 'corporate-photo-bytes');
+        file_put_contents($this->photoDir . '/photos.json', json_encode(['corporate' => $alt]));
+        $page->update(['status' => 'published']);
+
+        $this->seed(CybersecurityForBusinessPageSeeder::class);
+
+        $this->assertSame('Edited invoice heading', $invoice->fresh()->data['title']);
+        $this->assertSame('Edited invoice intro', $invoice->fresh()->data['intro']);
+        $this->assertSame($photo, $invoice->fresh()->data['image']);
+        $this->assertSame($alt, $invoice->fresh()->data['image_alt']);
+        $this->assertSame('#corporate', $registration->fresh()->data['secondary_link']);
+        $disk->assertExists($photo);
+        $this->get('/cybersecurity-for-business')->assertOk()
+            ->assertSeeInOrder(['id="corporate"', 'Edited invoice heading', 'storage/' . $photo, 'alt="' . $alt . '"', 'name="answers[participants]"'], false);
+
+        $disk->delete($photo);
+        $this->seed(CybersecurityForBusinessPageSeeder::class);
+        $disk->assertExists($photo);
+
+        $invoice->refresh();
+        $invoice->update(['data' => ['image' => 'blocks/form/custom.jpg'] + $invoice->data]);
+        $this->seed(CybersecurityForBusinessPageSeeder::class);
+        $this->assertSame('blocks/form/custom.jpg', $invoice->fresh()->data['image']);
+        $this->assertSame('published', $page->fresh()->status);
+    }
+
+    public function test_an_invoice_request_saves_the_lead_and_sends_the_configured_acknowledgement(): void
+    {
+        Storage::fake('public');
+        Mail::fake();
+        config(['contact.email' => 'training@example.com']);
+        $this->seed(CybersecurityForBusinessPageSeeder::class);
+        $form = Form::where('slug', 'cybersecurity-training-corporate-invoice')->firstOrFail();
+        $route = route('forms.submit', $form->slug);
+        $answers = ['organisation' => 'Example Ltd', 'name' => 'Ada Obi', 'email' => 'ada@gmail.com', 'phone' => '08031234567'];
+
+        foreach (['0', '-2', '1.5'] as $count) {
+            $this->postJson($route, ['consent' => '1', 'answers' => $answers + ['participants' => $count]])
+                ->assertUnprocessable()->assertJsonValidationErrors('answers.participants');
+        }
+        $this->assertSame(0, $form->submissions()->count());
+
+        $this->from('/cybersecurity-for-business')->postJson($route, ['consent' => '1', 'answers' => $answers + ['participants' => '3']])
+            ->assertOk()->assertJsonPath('message', $form->setting('success_message'));
+
+        $submission = $form->submissions()->sole();
+        $this->assertSame('3', collect($submission->data)->firstWhere('key', 'participants')['value']);
+        $this->assertSame('/cybersecurity-for-business', $submission->source_url);
+        $this->assertSame(0, EventOrder::count());
+        Mail::assertSent(FormSubmissionNotification::class, fn ($mail) => $mail->hasTo('training@example.com'));
+        Mail::assertSent(BuilderFormAutoReply::class, function ($mail) use ($form) {
+            $mail->assertHasSubject($form->setting('auto_reply_subject'));
+            $mail->assertSeeInHtml($form->setting('auto_reply_body'));
+
+            return $mail->hasTo('ada@gmail.com');
+        });
+    }
+
+    public function test_both_registration_forms_have_the_fields_the_brief_asks_for(): void
+    {
+        Storage::fake('public');
+        $this->seed(CybersecurityForBusinessPageSeeder::class);
+
+        $form = Form::where('slug', 'cybersecurity-training-corporate-invoice')->firstOrFail();
+        $this->assertSame(7, count($form->fields));
+        $this->assertSame(
+            ['name', 'email', 'phone', 'organisation', 'job_title'],
+            array_column(Form::where('slug', 'cybersecurity-training-registration')->firstOrFail()->fields, 'key')
+        );
+    }
+}

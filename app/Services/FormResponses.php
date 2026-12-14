@@ -73,8 +73,8 @@ class FormResponses
         if ($form->setting('auto_reply') && !$form->hasResource() && $submission->email) {
             try {
                 Mail::to($submission->email)->send(new BuilderFormAutoReply(
-                    Form::defaultSettings()['auto_reply_subject'],
-                    Form::defaultSettings()['auto_reply_body'],
+                    $form->setting('auto_reply_subject'),
+                    $form->setting('auto_reply_body'),
                     $this->firstName($submission)
                 ));
             } catch (\Throwable $e) {

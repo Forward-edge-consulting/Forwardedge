@@ -135,6 +135,28 @@ final class PageTemplates
         ]);
     }
 
+    /** The details asked when an event has no registration form of its own. */
+    public static function registrationForm(): Form
+    {
+        return Form::firstOrCreate(['slug' => 'event-registration'], [
+            'name' => 'Event registration',
+            'description' => 'Your details for registering for an event.',
+            'fields' => [
+                ['key' => 'name', 'label' => 'Full name', 'type' => 'text', 'required' => true, 'maps_to' => 'FULLNAME'],
+                ['key' => 'email', 'label' => 'Email', 'type' => 'email', 'required' => true],
+                ['key' => 'phone', 'label' => 'Phone', 'type' => 'tel', 'required' => true, 'maps_to' => 'SMS'],
+                ['key' => 'organisation', 'label' => 'Organisation (if applicable)', 'type' => 'text', 'required' => false],
+            ],
+            'settings' => array_merge(Form::defaultSettings(), [
+                'submit_label' => 'Continue to payment',
+                'consent_required' => true,
+                'consent_text' => 'I agree that Forward Edge may use my details to process this registration, and I accept the Privacy Policy.',
+                'auto_reply' => false,
+            ]),
+            'status' => 'open',
+        ]);
+    }
+
     /** A general enquiry form, created the first time the contact template needs it. */
     public static function contactForm(): Form
     {

@@ -100,19 +100,34 @@
                     <p class="fe-item-s mb-3" style="white-space:normal">One button on the event while it is upcoming. It disappears once the event is over.</p>
                     @php $cta = old('cta_type', $event->cta_type ?? 'none'); @endphp
                     <div class="ev-cta">
-                        @foreach (['none' => 'No button', 'interest' => 'Express interest form', 'link' => 'Link to another site, for example a ticketing page', 'contact' => 'Contact us'] as $v => $l)
+                        @foreach (['none' => 'No button', 'interest' => 'Express interest form', 'register' => 'Register and pay (bank transfer through Paystack)', 'link' => 'Link to another site, for example a ticketing page', 'contact' => 'Contact us'] as $v => $l)
                             <label class="be-radio"><input type="radio" name="cta_type" value="{{ $v }}" @checked($cta === $v)> {{ $l }}</label>
                         @endforeach
                     </div>
                     <div class="row g-3 mt-1" id="ctaFields">
-                        <div class="col-md-6" data-cta="interest link contact">
+                        <div class="col-md-6" data-cta="interest register link contact">
                             <label class="form-label" for="ev-cta-label">Button text</label>
-                            <input id="ev-cta-label" name="cta_label" class="form-control" maxlength="60" placeholder="Express interest" value="{{ old('cta_label', $event->cta_label) }}">
+                            <input id="ev-cta-label" name="cta_label" class="form-control" maxlength="60" placeholder="Express interest or Register" value="{{ old('cta_label', $event->cta_label) }}">
                         </div>
-                        <div class="col-md-6" data-cta="interest">
+                        <div class="col-md-4" data-cta="register">
+                            <label class="form-label" for="ev-price">Fee per person (₦)</label>
+                            <input id="ev-price" name="price" type="number" min="1" step="0.01" class="form-control" placeholder="75000" value="{{ old('price', $event->price > 0 ? (float) $event->price : '') }}">
+                        </div>
+                        <div class="col-md-4" data-cta="register">
+                            <label class="form-label" for="ev-cap">Seats (leave empty for no limit)</label>
+                            <input id="ev-cap" name="max_attendees" type="number" min="1" class="form-control" value="{{ old('max_attendees', $event->max_attendees) }}">
+                        </div>
+                        <div class="col-md-4" data-cta="register">
+                            <label class="form-label">Paid so far</label>
+                            <input class="form-control" disabled value="{{ $event->exists ? $event->orders()->where('status', 'paid')->count() . ' paid · ' . $event->orders()->where('status', 'pending')->count() . ' pending' : 'None yet' }}">
+                        </div>
+                        <div class="col-12" data-cta="register">
+                            <div class="form-text">Visitors pay by bank transfer through Paystack. The details asked come from the form below; seats are confirmed only when Paystack confirms the payment. See everyone under <a href="{{ $event->exists ? route('admin.events.orders', $event) : '#' }}">Payments</a> once the event is saved.</div>
+                        </div>
+                        <div class="col-md-6" data-cta="interest register">
                             <label class="form-label" for="ev-cta-form">Form</label>
                             <select id="ev-cta-form" name="cta_form_id" class="form-select">
-                                <option value="">Express interest (default)</option>
+                                <option value="">{{ 'Default (name, email, phone, organisation)' }}</option>
                                 @foreach ($forms as $f)<option value="{{ $f->id }}" @selected((int) old('cta_form_id', $event->cta_form_id) === $f->id)>{{ $f->name }}</option>@endforeach
                             </select>
                         </div>

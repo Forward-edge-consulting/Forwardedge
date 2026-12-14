@@ -37,7 +37,7 @@ class FormResourceTest extends TestCase
 
     private function submit(Form $form)
     {
-        return $this->postJson('/f/' . $form->slug, ['answers' => ['name' => 'Ada Obi', 'email' => 'ada@gmail.com']]);
+        return $this->postJson('/f/' . $form->slug, ['answers' => ['name' => 'Ada Obi', 'email' => 'ada@gmail.com'], 'consent' => '1']);
     }
 
     public function test_submit_emails_the_resource_and_returns_a_popup(): void
@@ -101,7 +101,7 @@ class FormResourceTest extends TestCase
         $form = $this->resourceForm(['resource_enabled' => false]);
 
         $this->submit($form)->assertOk()->assertJsonPath('popup', null);
-        Mail::assertNothingSent();
+        Mail::assertNotSent(FormResourceMail::class);
     }
 
     public function test_admin_can_attach_a_pdf_and_resend_it(): void

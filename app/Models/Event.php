@@ -119,6 +119,35 @@ class Event extends Model
     }
 
 
+
+    // ---- paid registration ("Register and pay" call to action) ---------------------------------
+
+    public function orders()
+    {
+        return $this->hasMany(EventOrder::class);
+    }
+
+    /** True while visitors can register and pay for this event online. */
+    public function takesRegistrations(): bool
+    {
+        return $this->cta_type === 'register' && (float) $this->price > 0 && !$this->is_past;
+    }
+
+    /** The fee in kobo, worked out here and never taken from the browser. */
+    public function feeKobo(): int
+    {
+        return (int) round(((float) $this->price) * 100);
+    }
+
+    /** Seats left, or null when no capacity is set. */
+    public function seatsLeft(): ?int
+    {
+        if (!$this->max_attendees) {
+            return null;
+        }
+
+        return max(0, (int) $this->max_attendees - $this->orders()->holdingSeat()->count());
+    }
     // Scopes
     public function scopePublished($query)
     {

@@ -138,7 +138,9 @@ class AdminEventController extends Controller
             'end_date' => 'nullable|date|after_or_equal:start_date',
             'thumbnail' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:4096',
             'highlights_json' => 'nullable|string',
-            'cta_type' => 'required|in:none,interest,link,contact',
+            'cta_type' => 'required|in:none,interest,register,link,contact',
+            'price' => 'nullable|numeric|min:0|max:99999999|required_if:cta_type,register',
+            'max_attendees' => 'nullable|integer|min:1|max:100000',
             'cta_label' => 'nullable|string|max:60',
             'cta_url' => ['nullable', 'string', 'max:500', 'required_if:cta_type,link', function ($attr, $value, $fail) {
                 if (filled($value) && !filter_var($value, FILTER_VALIDATE_URL) && !str_starts_with($value, '/')) {
@@ -168,7 +170,15 @@ class AdminEventController extends Controller
         $event->cta_type = $data['cta_type'];
         $event->cta_label = $data['cta_type'] === 'none' ? null : ($data['cta_label'] ?? null);
         $event->cta_url = $data['cta_type'] === 'link' ? ($data['cta_url'] ?? null) : null;
-        $event->cta_form_id = $data['cta_type'] === 'interest' ? ($data['cta_form_id'] ?? PageTemplates::interestForm()->id) : null;
+        $event->cta_form_id = in_array($data['cta_type'], ['interest', 'register'], true) ? ($data['cta_form_id'] ?? null) : null;
+        if ($data['cta_type'] === 'interest' && !$event->cta_form_id) {
+            $event->cta_form_id = PageTemplates::interestForm()->id;
+        }
+        if ($data['cta_type'] === 'register') {
+            $event->price = $data['price'];
+            $event->max_attendees = $data['max_attendees'] ?? null;
+            $event->cta_label = $event->cta_label ?: 'Register';
+        }
 
         if ($request->hasFile('thumbnail')) {
             if ($event->thumbnail) {

@@ -50,6 +50,13 @@ return [
         'allowed_hostnames' => array_filter(array_map('trim', explode(',', (string) env('RECAPTCHA_ALLOWED_HOSTS', '')))),
     ],
 
+    // Paid event registration. Bank transfer only: the checkout is started with the bank_transfer channel.
+    'paystack' => [
+        'secret'   => env('PAYSTACK_SECRET_KEY'),
+        'public'   => env('PAYSTACK_PUBLIC_KEY'),
+        'base_url' => env('PAYSTACK_BASE_URL', 'https://api.paystack.co'),
+    ],
+
     'meta_pixel' => [
         'id' => env('META_PIXEL_ID'),
     ],

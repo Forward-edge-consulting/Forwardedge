@@ -45,8 +45,9 @@
                             @foreach ($f['options'] as $option)<option value="{{ $option }}">{{ $option }}</option>@endforeach
                         </select>
                     @else
-                        <input id="{{ $id }}" type="{{ in_array($f['type'], ['email', 'tel', 'number', 'date'], true) ? $f['type'] : 'text' }}" name="{{ $name }}"
+                        <input id="{{ $id }}" type="{{ $f['type'] === 'count' ? 'number' : (in_array($f['type'], ['email', 'tel', 'number', 'date'], true) ? $f['type'] : 'text') }}" name="{{ $name }}"
                                placeholder="{{ $f['placeholder'] }}" @required($f['required'])
+                               @if ($f['type'] === 'count') min="1" step="1" inputmode="numeric" @endif
                                @if ($f['type'] === 'email') autocomplete="email" inputmode="email" @endif
                                @if ($f['type'] === 'tel') autocomplete="tel" inputmode="tel" @endif>
                     @endif

@@ -116,7 +116,8 @@
                     </button>
 
                     {{-- Preview --}}
-                    <a class="btn btn-outline-dark btn-sm" href="{{ route('page.show', $p->slug) }}" target="_blank">
+                    <a class="btn btn-outline-dark btn-sm" href="{{ $p->status === 'published' ? route('page.show', $p->slug) : route('pb.blocks.preview', $p) }}" target="_blank" rel="noopener"
+                       title="{{ $p->status === 'published' ? 'Open the live page' : 'Draft: opens the admin preview' }}">
                       <i class="bi bi-eye me-1"></i>Preview
                     </a>
 
@@ -534,7 +535,6 @@ document.addEventListener('DOMContentLoaded', () => {
     
     form.appendChild(hidden);
     
-    console.log('Form submitting - owner_type:', ownerType, 'owner_id:', hidden.value);
   });
 
   // If there are validation errors, reopen modal with old input

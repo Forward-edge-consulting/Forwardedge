@@ -25,6 +25,9 @@ return Application::configure(basePath: dirname(__DIR__))
             $middleware->prependToGroup('web', \App\Http\Middleware\LogCsrfFailures::class);
         }
 
+        // Paystack's server-to-server webhook is verified by its signature instead.
+        $middleware->validateCsrfTokens(except: ['webhooks/paystack']);
+
         $middleware->appendToGroup('web', \App\Http\Middleware\ApplySeoDefaults::class);
 
         // Existing aliases

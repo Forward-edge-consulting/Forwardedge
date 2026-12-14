@@ -39,3 +39,11 @@ Public account, academy, scholarship, and commerce routes are intentionally unav
 ## Consultancy page
 
 Visit `/consultancy`. Discovery-call buttons open an email request until a real calendar URL is set in `CONSULTANCY_BOOKING_URL`. The consultant video and portrait can be added once approved files are available. No demonstration calendar or fake confirmations are displayed.
+
+## Paid event registration (Paystack, bank transfer only)
+
+In Admin > Events, set an event's button to "Register and pay", then give it a fee, optional seats and the form that collects the registrant's details. The event page (and any page-builder page linked to it with the "Event registration (pay)" section) shows the form. Payment is by bank transfer only: checkout is started with the `bank_transfer` channel.
+
+On the server: set `PAYSTACK_SECRET_KEY` (and `PAYSTACK_PUBLIC_KEY`) in `.env`, run `php artisan migrate --force`, make sure Pay with Transfer is enabled on the Paystack account, and set the webhook URL in the Paystack dashboard to `https://YOUR-DOMAIN/webhooks/paystack`. A seat is confirmed only from a signed webhook or a server-side verification with Paystack, never from the browser redirect. Registrations are listed per event (Admin > Events > the event > Payments, or the Payments button on the events list), with a CSV export. After payment the registrant gets two emails: a receipt, then a "you are in" confirmation with the event's key details and picture. Registrants reach the Brevo marketing export only if they tick the separate opt-in box.
+
+For Cybersecurity for Business, run `php artisan db:seed --class=CybersecurityForBusinessPageSeeder --force` after migrating. Fresh events and pages start as drafts. Review both records before publishing. Set a real production mail transport with a verified sender. Check a Paystack test-mode checkout, its webhook, and receipt delivery before opening paid registration.

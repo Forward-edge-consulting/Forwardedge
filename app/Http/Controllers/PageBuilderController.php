@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\{Page, Block, Event};
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
-use Illuminate\Support\Facades\{DB, Storage, Log, Route as RouteFacade};
+use Illuminate\Support\Facades\{Cache, DB, Storage, Route as RouteFacade};
 use App\Support\PageBlueprint;
 use App\Support\PageTemplates;
 use App\Support\RichText;
@@ -165,6 +165,7 @@ class PageBuilderController extends Controller
     public function destroyPage(Page $page)
     {
         abort_unless(Page::forWebsite()->whereKey($page->id)->exists(), 404);
+        Block::where('page_id', $page->id)->get()->each(fn (Block $b) => $this->deleteBlockFiles($b->data ?? []));
         $page->delete();
         return redirect()->route('pb.pages')->with('success', 'Page deleted successfully.');
     }
@@ -185,82 +186,14 @@ class PageBuilderController extends Controller
 
         $blockTypes = PageBlueprint::allowedTypes();
 
-        $variants = [
-            'page_header'  => ['default'],
-            'rich_text'    => ['default'],
-            'stats'        => ['default'],
-            'form'         => ['default'],
-            'events_grid'  => ['default'],
-            'event_facts'  => ['default'],
-            'cta_band'     => ['default'],
-            'faq_list'     => ['default'],
-            'feature_grid' => ['default'],
-            'steps'        => ['default'],
-            'quote_list'   => ['default'],
-            'contact_info' => ['default'],
-            'hero'         => ['default', 'minimal', 'with_video'],
-            'hero2'        => ['default'],
-            'hero3'        => ['default'],
-            'hero4'        => ['default'],
-            'program_overview' => ['default'],
-            'overview'     => ['cards', 'timeline'],
-            'overview2'    => ['default'],
-            'form_dark'    => ['default'],
-            'form_light'   => ['default'],
-            'about'        => ['default', 'split'],
-            'about2'       => ['default'],
-            'sections'     => ['default', 'carousel'],
-            'sections2'    => ['default'],
-            'marquees'     => ['default'],
-            'logo_slider'  => ['default'],
-            'gallary'      => ['grid', 'masonry'],
-            'testimonial'  => ['slider', 'grid', 'featured'],
-            'faq'          => ['accordion', 'tabs'],
-            'closing_cta'  => ['default', 'split'],
-        ];
+        $variants = PageBlueprint::variants();
 
-        $allowedRouteParams = ['event', 'event_id', 'page', 'page_id', 'slug'];
-
-        $internalRoutes = collect(RouteFacade::getRoutes())
-            ->filter(fn($route) => $route->getName() && in_array('GET', $route->methods()))
-            ->reject(function ($route) {
-                $uri = ltrim($route->uri(), '/');
-                $name = $route->getName();
-
-                return Str::startsWith($uri, 'ctrl-panel-v2')
-                    || Str::startsWith($uri, 'admin')
-                    || Str::startsWith($name, 'admin.')
-                    || Str::startsWith($name, 'pb.')
-                    || Str::contains($name, 'admin');
-            })
-            ->map(function ($route) {
-                $uri  = $route->uri();
-                $path = '/' . ltrim($uri, '/');
-                if ($path === '//') {
-                    $path = '/';
-                }
-
-                preg_match_all('/\{([^}]+)\}/', $uri, $matches);
-                $placeholders = $matches[1] ?? [];
-
-                return [
-                    'name'         => $route->getName(),
-                    'uri'          => $uri,
-                    'path'         => $path,
-                    'needs_params' => !empty($placeholders),
-                    'placeholders' => $placeholders,
-                ];
-            })
-            ->filter(function ($route) use ($allowedRouteParams) {
-                if (empty($route['placeholders'])) {
-                    return true;
-                }
-
-                return collect($route['placeholders'])
-                    ->every(fn($ph) => in_array($ph, $allowedRouteParams, true));
-            })
-            ->sortBy('name')
-            ->values();
+        // The route list only changes on deploy, so keep it for an hour (keyed on the routes file's age).
+        $internalRoutes = Cache::remember(
+            'pb.internal_routes.' . (int) @filemtime(base_path('routes/web.php')),
+            3600,
+            fn () => $this->internalRouteOptions()
+        );
 
         $routeBindingOptions = $this->buildRouteBindingOptions();
 
@@ -441,7 +374,7 @@ class PageBuilderController extends Controller
         $newBlock = $page->blocks()->create([
             'type'         => $block->type,
             'variant'      => $block->variant,
-            'data'         => $block->data,
+            'data'         => $this->copyBlockFiles($block->data ?? []),
             'order'        => $nextOrder,
             'is_published' => false,
         ]);
@@ -533,6 +466,54 @@ class PageBuilderController extends Controller
     }
 
     /* ===================== PRIVATE HELPER METHODS ===================== */
+
+    /** Public GET routes an admin can link to (no admin screens, only simple placeholders). */
+    private function internalRouteOptions(): array
+    {
+        $allowedRouteParams = ['event', 'event_id', 'page', 'page_id', 'slug'];
+
+        return collect(RouteFacade::getRoutes())
+            ->filter(fn($route) => $route->getName() && in_array('GET', $route->methods()))
+            ->reject(function ($route) {
+                $uri = ltrim($route->uri(), '/');
+                $name = $route->getName();
+
+                return Str::startsWith($uri, 'ctrl-panel-v2')
+                    || Str::startsWith($uri, 'admin')
+                    || Str::startsWith($name, 'admin.')
+                    || Str::startsWith($name, 'pb.')
+                    || Str::contains($name, 'admin');
+            })
+            ->map(function ($route) {
+                $uri  = $route->uri();
+                $path = '/' . ltrim($uri, '/');
+                if ($path === '//') {
+                    $path = '/';
+                }
+
+                preg_match_all('/\{([^}]+)\}/', $uri, $matches);
+                $placeholders = $matches[1] ?? [];
+
+                return [
+                    'name'         => $route->getName(),
+                    'uri'          => $uri,
+                    'path'         => $path,
+                    'needs_params' => !empty($placeholders),
+                    'placeholders' => $placeholders,
+                ];
+            })
+            ->filter(function ($route) use ($allowedRouteParams) {
+                if (empty($route['placeholders'])) {
+                    return true;
+                }
+
+                return collect($route['placeholders'])
+                    ->every(fn($ph) => in_array($ph, $allowedRouteParams, true));
+            })
+            ->sortBy('name')
+            ->values()
+            ->all();
+    }
 
     private function buildRouteBindingOptions(): array
     {
@@ -801,18 +782,27 @@ class PageBuilderController extends Controller
             'hero3'  => ['banner_image' => 'blocks/hero3', 'image' => 'blocks/hero3', 'hero_image' => 'blocks/hero3', 'verified_icon' => 'blocks/hero3'],
             'hero4'  => ['hero_image' => 'blocks/hero4'],
             'page_header' => ['image' => 'blocks/page_header'],
+            'rich_text' => ['image' => 'blocks/rich_text'],
+            'cta_band' => ['image' => 'blocks/cta_band'],
+            'event_registration' => ['image' => 'blocks/event_registration'],
+            'form' => ['image' => 'blocks/form'],
             'about'  => ['banner_left' => 'blocks/about'],
             'about2' => ['about_image' => 'blocks/about2'],
         ];
 
         if (isset($singleFileBlocks[$type])) {
             foreach ($singleFileBlocks[$type] as $field => $path) {
-                if ($request->hasFile($field)) {
+                $uploadKey = $type === 'form' ? "data.{$field}" : $field;
+                if ($request->hasFile($uploadKey)) {
+                    $stored = $request->file($uploadKey)->store($path, 'public');
+                    if (!$stored) {
+                        throw ValidationException::withMessages([$uploadKey => 'The picture could not be saved. Please try again.']);
+                    }
                     // Delete old file
                     if (!empty($existingData[$field])) {
                         Storage::disk('public')->delete($existingData[$field]);
                     }
-                    $payload[$field] = $request->file($field)->store($path, 'public');
+                    $payload[$field] = $stored;
                 } elseif (!empty($existingData[$field])) {
                     // Keep existing
                     $payload[$field] = $existingData[$field];
@@ -855,6 +845,32 @@ class PageBuilderController extends Controller
         }
 
         return $payload;
+    }
+
+    /**
+     * Give a duplicated block its own copy of every uploaded file, so deleting either block
+     * never removes the other's images.
+     */
+    private function copyBlockFiles(mixed $data): mixed
+    {
+        if (!is_array($data)) {
+            return $data;
+        }
+
+        $fileKeys = ['banner_image', 'banner_left', 'image', 'bg', 'photo', 'hero_image', 'about_image', 'verified_icon'];
+        $disk = Storage::disk('public');
+
+        foreach ($data as $key => $value) {
+            if (is_array($value)) {
+                $data[$key] = $this->copyBlockFiles($value);
+            } elseif (is_string($value) && in_array($key, $fileKeys, true) && $value !== '' && !preg_match('#^(https?:)?//#', $value) && $disk->exists($value)) {
+                $info = pathinfo($value);
+                $copy = ($info['dirname'] !== '.' ? $info['dirname'] . '/' : '') . Str::random(40) . (isset($info['extension']) ? '.' . $info['extension'] : '');
+                $data[$key] = $disk->copy($value, $copy) ? $copy : $value;
+            }
+        }
+
+        return $data;
     }
 
     /**
@@ -953,6 +969,12 @@ class PageBuilderController extends Controller
 
     private function assertUniquePageSlug(string $slug, ?int $ignoreId = null): void
     {
+        if (in_array($slug, PageBlueprint::reservedSlugs(), true)) {
+            throw ValidationException::withMessages([
+                'slug' => "“{$slug}” is used by the site itself. Choose a different slug.",
+            ]);
+        }
+
         $query = Page::query()->where('slug', $slug);
         if ($ignoreId) {
             $query->where('id', '!=', $ignoreId);

@@ -101,7 +101,7 @@ class FormsTest extends TestCase
         $form = $this->makeForm(['settings' => array_merge(Form::defaultSettings(), ['notify_email' => 'team@forwardedgeconsulting.com', 'auto_reply' => true])]);
         Mail::shouldReceive('to')->andThrow(new \RuntimeException('SMTP down'));
 
-        $this->postJson(route('forms.submit', $form->slug), $this->answers(['consent' => null]))->assertOk();
+        $this->postJson(route('forms.submit', $form->slug), $this->answers())->assertOk();
 
         $this->assertSame(1, FormSubmission::count());
     }

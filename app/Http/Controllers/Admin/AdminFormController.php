@@ -127,6 +127,8 @@ class AdminFormController extends Controller
             'consent_text' => $data['consent_text'] ?? Form::defaultSettings()['consent_text'],
             'notify_email' => $data['notify_email'] ?? '',
             'auto_reply' => $request->boolean('auto_reply'),
+            'auto_reply_subject' => $old['auto_reply_subject'],
+            'auto_reply_body' => $old['auto_reply_body'],
         ]);
     }
 

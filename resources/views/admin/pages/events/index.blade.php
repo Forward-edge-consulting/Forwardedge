@@ -86,6 +86,7 @@
                             <td class="text-end">
                                 <div class="d-inline-flex gap-1">
                                     <a href="{{ route('admin.events.dashboard', $event) }}" class="btn btn-sm btn-outline-secondary">Edit</a>
+                                    @if ($event->cta_type === 'register')<a href="{{ route('admin.events.orders', $event) }}" class="btn btn-sm btn-outline-secondary">Payments</a>@endif
                                     <form method="POST" action="{{ route('admin.events.destroy', $event) }}"
                                           data-confirm="“{{ Str::limit($event->title, 80) }}” will be deleted.{{ $page ? ' Its page is kept as a draft.' : '' }}"
                                           data-confirm-title="Delete this event?" data-confirm-action="Delete event">

@@ -17,6 +17,7 @@ class FormFields
         'email' => 'Email',
         'tel' => 'Phone',
         'number' => 'Number',
+        'count' => 'Positive whole number',
         'date' => 'Date',
         'select' => 'Dropdown',
         'radio' => 'Single choice',
@@ -112,6 +113,9 @@ class FormFields
                     break;
                 case 'number':
                     $rules[$key] = [...$base, 'numeric'];
+                    break;
+                case 'count':
+                    $rules[$key] = [...$base, 'integer', 'min:1'];
                     break;
                 case 'date':
                     $rules[$key] = [...$base, 'date'];
