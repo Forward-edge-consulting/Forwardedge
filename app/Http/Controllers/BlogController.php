@@ -3,30 +3,35 @@
 namespace App\Http\Controllers;
 
 use App\Models\Blog;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class BlogController extends Controller
 {
+    private const DISPLAY_DATE = 'COALESCE(published_at, created_at)';
+
     public function index(Request $request)
     {
-        $blogs = Blog::with(['author', 'details'])->published()->orderByRaw('COALESCE(published_at, created_at) DESC')->paginate(6);
-        if ($request->ajax()) {
-            return response()->json([
-                'blogs' => view('user.pages.blog', compact('blogs'))->render(),
-                'pagination' => (string) $blogs->links('pagination::bootstrap-4'),
-            ]);
-        }
+        $blogs = Blog::with(['author', 'details'])->published()
+            ->orderByRaw(self::DISPLAY_DATE . ' DESC')->orderByDesc('id')->paginate(6);
 
-        // Blog categories with counts
         $categories = Blog::published()->whereNotNull('category')->where('category', '!=', '')->select('category', DB::raw('COUNT(*) as count'))
             ->groupBy('category')
             ->pluck('count', 'category');
 
-        $latestPosts = Blog::published()->orderByRaw('COALESCE(published_at, created_at) DESC')->take(3)->get();
+        $latestPosts = Blog::published()->orderByRaw(self::DISPLAY_DATE . ' DESC')->orderByDesc('id')->take(3)->get();
+        $data = compact('blogs', 'categories', 'latestPosts');
 
-        return view('user.pages.blog', compact('blogs', 'categories', 'latestPosts'));
+        if ($request->ajax()) {
+            return response()->json([
+                'blogs' => view('user.pages.blog', $data)->render(),
+                'pagination' => (string) $blogs->links('pagination::bootstrap-4'),
+            ]);
+        }
+
+        return view('user.pages.blog', $data);
     }
 
     public function show($slug)
@@ -67,8 +72,26 @@ class BlogController extends Controller
             ->where('blog_id', $blog->id)
             ->whereNull('parent_id')
             ->latest()
-            ->paginate(10);
+            ->paginate(10)->fragment('comments');
 
-        return view('user.pages.blog_details', compact('blog', 'relatedBlogs', 'categories', 'comments', 'isPreview'));
+        $previousPostSlug = $isPreview ? null : $this->adjacentPostSlug($blog, newer: true);
+        $nextPostSlug = $isPreview ? null : $this->adjacentPostSlug($blog, newer: false);
+
+        return view('user.pages.blog_details', compact('blog', 'relatedBlogs', 'categories', 'comments', 'isPreview', 'previousPostSlug', 'nextPostSlug'));
+    }
+
+    private function adjacentPostSlug(Blog $blog, bool $newer): ?string
+    {
+        $date = $blog->getRawOriginal('published_at') ?? $blog->getRawOriginal('created_at');
+        $direction = $newer ? 'asc' : 'desc';
+        $operator = $newer ? '>' : '<';
+
+        return Blog::published()->whereHas('details')
+            ->where(function (Builder $query) use ($blog, $date, $operator) {
+                $query->whereRaw(self::DISPLAY_DATE . " {$operator} ?", [$date])
+                    ->orWhere(fn (Builder $query) => $query->whereRaw(self::DISPLAY_DATE . ' = ?', [$date])->where('id', $operator, $blog->id));
+            })
+            ->orderByRaw(self::DISPLAY_DATE . ' ' . $direction)->orderBy('id', $direction)
+            ->value('slug');
     }
 }

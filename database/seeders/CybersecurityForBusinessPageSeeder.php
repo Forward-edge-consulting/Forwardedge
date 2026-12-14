@@ -55,6 +55,7 @@ class CybersecurityForBusinessPageSeeder extends Seeder
         if ($page->blocks()->exists() && !$rebuild) {
             $this->updateCorporateSection($page, $corporate);
             $this->command?->info("Existing sections kept for /{$page->slug}. Use REBUILD_SALES_PAGE=1 to rebuild.");
+            $this->reportVisibility($event, $page);
 
             return;
         }
@@ -67,7 +68,21 @@ class CybersecurityForBusinessPageSeeder extends Seeder
             }
         });
 
-        $this->command?->info("Draft page ready at /{$page->slug}. Review it in Admin > Pages, then publish the page and the event.");
+        $this->reportVisibility($event, $page);
+    }
+
+    private function reportVisibility(Event $event, Page $page): void
+    {
+        $this->command?->info("Page /{$page->slug} is {$page->status}. The event is {$event->status}.");
+
+        if ($page->status === 'draft') {
+            $settings = route('pb.pages.edit', $page, false);
+            $this->command?->warn("Review and publish the full training page in Page settings ({$settings}).");
+        }
+        if ($event->status === 'draft') {
+            $settings = route('admin.events.dashboard', $event, false);
+            $this->command?->warn("Publish the event in Admin > Events ({$settings}).");
+        }
     }
 
     private function updateCorporateSection(Page $page, Form $corporate): void

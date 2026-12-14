@@ -155,22 +155,6 @@
 @endsection
 @push('scripts')
     <script>
-        $(document).on('click', '#pagination-links a', function(e) {
-            e.preventDefault();
-            let url = $(this).attr('href');
-            $.ajax({
-                url: url,
-                type: 'GET',
-                success: function(res) {
-                    $('#blog-list').html(res.blogs);
-                    $('#pagination-links').html(res.pagination);
-                    $('html, body').animate({
-                        scrollTop: $("#blog-list").offset().top - 100
-                    }, 500);
-                }
-            });
-        });
-
         $(document).on('click', '.text-btn.disabled', function() {
             alert('No details available for this post yet.');
         });

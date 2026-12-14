@@ -55,7 +55,7 @@
             </div>
     {{-- ✅ Dynamic Pagination --}}
         <div class="tj-pagination d-flex justify-content-center mt-4">
-            {{ $photos->appends(request()->query())->links('vendor.pagination.custom') }}
+            {{ $photos->links('vendor.pagination.custom') }}
         </div>
         </div>
     </section>

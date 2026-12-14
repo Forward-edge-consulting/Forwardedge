@@ -13,7 +13,7 @@
         }
         $where = trim(($event->venue ? $event->venue . ', ' : '') . ($event->location ?? ''), ', ');
     @endphp
-    <section class="fe-pb is-tint">
+    <section class="fe-pb fe-pb-event-facts is-tint">
         <div class="container">
             @if (!empty($d['title']))<div class="fe-pb-heading"><h2>{{ $d['title'] }}</h2></div>@endif
             <dl class="fe-pb-facts">
@@ -22,6 +22,13 @@
                 <div><dt>Type</dt><dd>{{ $event->category_label }}</dd></div>
                 <div><dt>Status</dt><dd>{{ $over ? 'Completed' : 'Upcoming' }}</dd></div>
             </dl>
+            @if (!empty($d['highlights']))
+                <ul class="fe-pb-event-highlights" aria-label="Event highlights">
+                    @foreach ($d['highlights'] as $highlight)
+                        <li><strong>{{ $highlight['value'] }}</strong> <span>{{ $highlight['label'] }}</span></li>
+                    @endforeach
+                </ul>
+            @endif
             @if (!empty($d['note']))<p class="fe-pb-muted">{{ $d['note'] }}</p>@endif
             @if (!$over && !empty($d['button_text']) && !empty($d['button_link']))
                 <p class="fe-pb-more"><a class="fe-pb-btn" href="{{ $d['button_link'] }}">{{ $d['button_text'] }}</a></p>

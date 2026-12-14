@@ -14,7 +14,9 @@
         </div>
         <div class="d-flex flex-wrap gap-2">
             <a href="{{ route('admin.events.list') }}" class="btn btn-outline-secondary">Back to events</a>
-            @if (!$isNew && $event->status === 'published')
+            @if (!$isNew && $page && $page->status === 'draft')
+                <a href="{{ route('pb.blocks.preview', $page) }}" class="btn btn-outline-secondary" target="_blank" rel="noopener">Preview draft page <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
+            @elseif (!$isNew && $event->status === 'published')
                 <a href="{{ route('events.show', $event->slug) }}" class="btn btn-outline-secondary" target="_blank" rel="noopener">View live <i class="bi bi-arrow-up-right" aria-hidden="true"></i></a>
             @endif
         </div>
@@ -164,9 +166,16 @@
                         <p class="fe-item-s mb-0" style="white-space:normal">Save the event first. Then you can build a page for it from a template.</p>
                     @elseif ($page)
                         <p class="mb-1"><strong>{{ $page->title }}</strong></p>
-                        <p class="fe-item-s" style="white-space:normal">{{ $page->status === 'published' ? 'Live. This is the page visitors see.' : 'Draft. Publish it when it is ready.' }}</p>
+                        @if ($page->status === 'published')
+                            <p class="fe-item-s" style="white-space:normal">Published. This is the page visitors see when the event is live.</p>
+                        @elseif ($event->status === 'published')
+                            <p class="fe-item-s" style="white-space:normal">The event is published and currently shows a basic summary. Publish this page in Page settings to show the full page and list the event under Events.</p>
+                        @else
+                            <p class="fe-item-s" style="white-space:normal">Draft. Publish this page and the event when they are ready.</p>
+                        @endif
                         <div class="d-flex flex-wrap gap-2">
-                            <a class="btn btn-primary" href="{{ route('pb.blocks', $page) }}">Edit the page</a>
+                            <a class="btn btn-primary" href="{{ route('pb.pages.edit', $page) }}">Page settings</a>
+                            <a class="btn btn-outline-secondary" href="{{ route('pb.blocks', $page) }}">Edit blocks</a>
                             @if ($page->status === 'published')<a class="btn btn-outline-secondary" href="{{ route('page.show', $page->slug) }}" target="_blank" rel="noopener">View</a>@endif
                         </div>
                         @if ($event->is_past)

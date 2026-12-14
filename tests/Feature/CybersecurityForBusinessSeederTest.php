@@ -8,6 +8,7 @@ use App\Models\Event;
 use App\Models\EventOrder;
 use App\Models\Form;
 use App\Models\Page;
+use App\Models\User;
 use Carbon\Carbon;
 use Database\Seeders\CybersecurityForBusinessPageSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -106,6 +107,36 @@ class CybersecurityForBusinessSeederTest extends TestCase
         $invoice = Page::where('slug', 'cybersecurity-for-business')->firstOrFail()->blocks()->where('type', 'form')->firstOrFail();
         $this->assertSame('blocks/form/cybersecurity-for-business-corporate-2027.jpg', $invoice->data['image']);
         Storage::disk('public')->assertExists($invoice->data['image']);
+    }
+
+    public function test_publishing_the_seeded_page_replaces_the_event_summary_and_lists_the_training(): void
+    {
+        Storage::fake('public');
+        $this->travelTo(Carbon::parse('2026-12-14 12:00:00'));
+        $this->seed(CybersecurityForBusinessPageSeeder::class);
+        $event = Event::where('slug', 'cybersecurity-for-business')->firstOrFail();
+        $page = Page::where('slug', 'cybersecurity-for-business')->firstOrFail();
+        $event->update(['status' => 'published']);
+
+        $this->get('/events?when=upcoming')->assertOk()->assertDontSee($event->title);
+        $this->get(route('events.show', $event->slug))->assertOk()
+            ->assertSee('aria-label="Event highlights"', false)
+            ->assertDontSee('At a glance');
+        $this->get($page->url)->assertNotFound();
+
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+        $this->get(route('admin.events.dashboard', $event))->assertOk()
+            ->assertSee('The event is published and currently shows a basic summary.')
+            ->assertSee(route('pb.pages.edit', $page), false)
+            ->assertSee(route('pb.blocks.preview', $page), false);
+        $this->put(route('pb.pages.update', $page), [
+            'title' => $page->title, 'slug' => $page->slug, 'status' => 'published',
+            'owner_type' => 'event', 'owner_id' => $event->id, 'show_on_events' => '1',
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $this->get('/events?when=upcoming')->assertOk()->assertSee($event->title);
+        $this->get(route('events.show', $event->slug))->assertRedirect($page->url);
+        $this->get($page->url)->assertOk()->assertSee('Programme overview')->assertSee('id="corporate"', false);
     }
 
     public function test_running_it_twice_changes_nothing_and_keeps_admin_edits(): void

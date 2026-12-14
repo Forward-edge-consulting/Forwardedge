@@ -14,7 +14,7 @@ class GalleryController extends Controller
         if ($request->filled('category')) {
             $query->where('category', $request->category);
         }
-        $photos     = $query->paginate(20);
+        $photos     = $query->paginate(20)->withQueryString();
         $categories = Gallery::whereNotNull('category')->distinct()->orderBy('category')->pluck('category');
         return view('admin.pages.gallery', compact('photos', 'categories'));
     }
@@ -25,7 +25,7 @@ class GalleryController extends Controller
         if ($request->filled('category')) {
             $query->where('category', $request->category);
         }
-        $photos     = $query->paginate(12);
+        $photos     = $query->paginate(12)->withQueryString();
         $categories = Gallery::whereNotNull('category')->distinct()->orderBy('category')->pluck('category');
         return view('user.pages.gallery', compact('photos', 'categories'));
     }

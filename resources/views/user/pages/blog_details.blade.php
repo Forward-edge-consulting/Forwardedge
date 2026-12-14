@@ -267,22 +267,26 @@ if ($seoImage) $_jsonLd['image'] = $seoImage;
                         <div class="tj-post__navigation wow fadeInUp" data-wow-delay=".3s">
                             <div class="tj-nav__post previous">
                                 <div class="tj-nav-post__nav prev_post">
-                                    <a href="{{ route('blog') }}"><span><i class="tji-arrow-left"></i></span>Previous</a>
+                                    @if ($previousPostSlug)
+                                        <a href="{{ route('blogs.show', $previousPostSlug) }}" rel="prev" aria-label="Previous article"><span><i class="tji-arrow-left" aria-hidden="true"></i></span>Previous</a>
+                                    @endif
                                 </div>
                             </div>
                             <div class="tj-nav-post__grid">
-                                <a href="{{ route('blog') }}"><i class="tji-window"></i></a>
+                                <a href="{{ route('blog') }}" aria-label="All blog articles"><i class="tji-window" aria-hidden="true"></i></a>
                             </div>
                             <div class="tj-nav__post next">
                                 <div class="tj-nav-post__nav next_post">
-                                    <a href="{{ route('blog') }}">Next<span><i class="tji-arrow-right"></i></span></a>
+                                    @if ($nextPostSlug)
+                                        <a href="{{ route('blogs.show', $nextPostSlug) }}" rel="next" aria-label="Next article">Next<span><i class="tji-arrow-right" aria-hidden="true"></i></span></a>
+                                    @endif
                                 </div>
                             </div>
                         </div>
 
                         {{-- Comments Section --}}
                         <div class="tj-comments-container">
-                            <div class="tj-comments-wrap mb-4">
+                            <div class="tj-comments-wrap mb-4" id="comments">
                                 <div class="comments-title">
                                     <h3 class="title">Comments ({{ $comments->total() }})</h3>
                                 </div>
@@ -359,8 +363,8 @@ if ($seoImage) $_jsonLd['image'] = $seoImage;
                                             <li class="text-muted">No comments yet.</li>
                                         @endforelse
                                     </ul>
-                                    <div class="mt-3">
-                                        {{ $comments->links() }}
+                                    <div class="tj-pagination mt-3">
+                                        {{ $comments->links('vendor.pagination.custom') }}
                                     </div>
                                 </div>
                             </div>

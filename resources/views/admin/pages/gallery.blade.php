@@ -185,55 +185,8 @@
 
     {{-- Pagination --}}
     @if($photos->hasPages())
-    <div class="gallery-pagination mt-5 d-flex flex-column flex-sm-row align-items-center justify-content-between gap-3">
-        <p class="text-muted small mb-0">
-            Showing <strong>{{ $photos->firstItem() }}</strong>–<strong>{{ $photos->lastItem() }}</strong>
-            of <strong>{{ $photos->total() }}</strong> photos
-        </p>
-        <nav>
-            <ul class="pagination pagination-sm mb-0 gap-1">
-                {{-- Prev --}}
-                @if($photos->onFirstPage())
-                    <li class="page-item disabled">
-                        <span class="page-link rounded-3"><i class="bi bi-chevron-left"></i></span>
-                    </li>
-                @else
-                    <li class="page-item">
-                        <a class="page-link rounded-3" href="{{ $photos->appends(request()->query())->previousPageUrl() }}">
-                            <i class="bi bi-chevron-left"></i>
-                        </a>
-                    </li>
-                @endif
-
-                {{-- Page numbers --}}
-                @foreach($photos->appends(request()->query())->getUrlRange(1, $photos->lastPage()) as $page => $url)
-                    @if($page == $photos->currentPage())
-                        <li class="page-item active">
-                            <span class="page-link rounded-3">{{ $page }}</span>
-                        </li>
-                    @elseif(abs($page - $photos->currentPage()) <= 2 || $page == 1 || $page == $photos->lastPage())
-                        <li class="page-item">
-                            <a class="page-link rounded-3" href="{{ $url }}">{{ $page }}</a>
-                        </li>
-                    @elseif(abs($page - $photos->currentPage()) == 3)
-                        <li class="page-item disabled"><span class="page-link rounded-3 border-0 bg-transparent">…</span></li>
-                    @endif
-                @endforeach
-
-                {{-- Next --}}
-                @if($photos->hasMorePages())
-                    <li class="page-item">
-                        <a class="page-link rounded-3" href="{{ $photos->appends(request()->query())->nextPageUrl() }}">
-                            <i class="bi bi-chevron-right"></i>
-                        </a>
-                    </li>
-                @else
-                    <li class="page-item disabled">
-                        <span class="page-link rounded-3"><i class="bi bi-chevron-right"></i></span>
-                    </li>
-                @endif
-            </ul>
-        </nav>
+    <div class="mt-4">
+        {{ $photos->onEachSide(2)->links() }}
     </div>
     @endif
 </div>

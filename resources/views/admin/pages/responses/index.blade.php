@@ -134,7 +134,7 @@
             <span class="fe-num">{{ number_format($responses->total()) }}</span> {{ Str::plural('response', $responses->total()) }}
             @if ($stats['no_email'] > 0) · <span class="fe-num">{{ $stats['no_email'] }}</span> without an email address @endif
         </div>
-        <div class="d-flex align-items-center gap-3">
+        <div class="d-flex flex-wrap align-items-center gap-3">
             <form method="POST" action="{{ route('admin.responses.export') }}">
                 @csrf
                 <input type="hidden" name="scope" value="all">

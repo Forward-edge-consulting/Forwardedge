@@ -20,10 +20,10 @@
             'image' => $image,
             'image_alt' => $event->title,
         ])],
-        ['event_facts', []],
+        ['event_facts', ['highlights' => $past ? [] : $highlights]],
     ];
-    if ($highlights) {
-        $sections[] = ['stats', ['title' => $past ? 'The day in numbers' : 'At a glance', 'tone' => 'tint', 'items' => $highlights]];
+    if ($past && $highlights) {
+        $sections[] = ['stats', ['title' => 'The day in numbers', 'tone' => 'tint', 'items' => $highlights]];
     }
     if ($cta === 'interest') {
         $formId = $event->cta_form_id ?: \App\Support\PageTemplates::interestForm()->id;
