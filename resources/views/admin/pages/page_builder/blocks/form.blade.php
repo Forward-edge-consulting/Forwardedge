@@ -164,13 +164,13 @@ $blockMeta = [
                                     </button>
                                     <button class="btn btn-outline-secondary btn-sm" data-action="edit"
                                             data-payload="{{ base64_encode(json_encode($b)) }}" title="Edit block">
-                                        <i class="bi bi-pencil"></i>
+                                        <i class="bi bi-pencil" aria-hidden="true"></i> Edit
                                     </button>
                                     <button class="btn btn-outline-secondary btn-sm" data-action="clone"
                                             data-id="{{ $b->id }}" title="Duplicate block">
                                         <i class="bi bi-files"></i>
                                     </button>
-                                    <form method="POST" action="{{ route('pb.blocks.destroy', $b) }}" data-action="delete">
+                                    <form method="POST" action="{{ route('pb.blocks.destroy', $b, false) }}" data-action="delete">
                                         @csrf @method('DELETE')
                                         <button class="btn btn-outline-danger btn-sm" type="submit" title="Delete block">
                                             <i class="bi bi-trash"></i>
@@ -204,7 +204,7 @@ $blockMeta = [
                 </div>
                 <div class="pb-preview-stage">
                     <iframe id="previewFrame" title="Page preview"
-                            src="{{ route('pb.blocks.preview', $page) }}?pb_edit=1"
+                            src="{{ route('pb.blocks.preview', $page, false) }}?pb_edit=1"
                             sandbox="allow-same-origin allow-scripts allow-forms"></iframe>
                 </div>
                 <p class="be-hint">Click any section in the preview to edit it. Drafts are included.</p>
@@ -267,6 +267,7 @@ $blockMeta = [
                     </div>
                 </div>
 
+                <div id="blockSaveError" class="alert alert-danger d-none mx-3 mt-3 mb-0 flex-shrink-0" role="alert"></div>
                 {{-- Scrollable dynamic fields --}}
                 <div id="fieldMount" class="flex-grow-1 p-3" style="overflow-y:auto"></div>
 
@@ -280,6 +281,8 @@ $blockMeta = [
     </div>
 
 
-    {{-- Editor behaviour (jQuery + select2, forms per block type, repeaters, preview sync) --}}
-    @include('admin.pages.page_builder.blocks.partials.editor-script')
 @endsection
+
+@push('scripts')
+    @include('admin.pages.page_builder.blocks.partials.editor-script')
+@endpush

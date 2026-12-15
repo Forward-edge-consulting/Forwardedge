@@ -90,6 +90,17 @@ class PageBuilderAdminTest extends TestCase
         Storage::disk('public')->assertMissing('blocks/page_header/a.jpg');
     }
 
+    public function test_toggling_publication_returns_the_updated_block_to_the_editor(): void
+    {
+        $block = $this->page()->blocks()->create([
+            'type' => 'page_header', 'data' => ['title' => 'Heading'], 'order' => 10, 'is_published' => true,
+        ]);
+
+        $this->actingAs($this->admin())->postJson(route('pb.blocks.publish', $block), ['is_published' => false])
+            ->assertOk()->assertJsonPath('block.id', $block->id)->assertJsonPath('block.is_published', false);
+        $this->assertFalse($block->fresh()->is_published);
+    }
+
     public function test_a_form_block_saves_its_uploaded_photo_and_keeps_it_when_text_is_edited(): void
     {
         $disk = Storage::fake('public');

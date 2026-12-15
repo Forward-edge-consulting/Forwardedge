@@ -1,11 +1,13 @@
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <script src="{{ asset('backend/assets/js/jquery-3.5.0.min.js') }}"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
     <script>
         /* ====== CONFIG ====== */
         const VARIANTS = @json($variants);
         const PICKER_TYPES = @json($pickerTypes ?? []);
         const FORM_OPTIONS = @json($formOptions ?? []);
         const EVENT_TYPES = @json($eventTypes ?? []);
+        const EVENT_SETTINGS_URL = @js($page->pageable_type === \App\Models\Event::class && $page->pageable_id ? route('admin.events.dashboard', $page->pageable_id, false) : null);
+        const PAGE_SETTINGS_URL = @js(route('pb.pages.edit', $page, false));
         const STORAGE_ROOT = @json(rtrim(asset('storage'), '/'));
 
         /* ====== BLOCK TYPE METADATA (icons + colors for cards & picker) ====== */
@@ -99,7 +101,7 @@
             try { f.contentWindow.postMessage({ pbSelect: id }, window.location.origin); } catch (e) {}
         }
         window.addEventListener('message', (e) => {
-            if (e.origin !== window.location.origin || !e.data || e.data.pbEdit === undefined) return;
+            if (e.origin !== window.location.origin || e.source !== document.getElementById('previewFrame')?.contentWindow || !Number.isInteger(e.data?.pbEdit)) return;
             const row = document.querySelector(`.block-row[data-id="${e.data.pbEdit}"]`);
             if (!row) return;
             row.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -178,7 +180,7 @@
     <div class="row g-2 align-items-center mb-2">
       <div class="col-12">
         <select class="form-select form-select-sm" data-link-picker-mode aria-label="Link source">
-          <option value="external" selected>External URL</option>
+          <option value="external" selected>URL or section link</option>
           <option value="internal">Internal page</option>
         </select>
       </div>
@@ -260,7 +262,8 @@
 
         /* ====== FILE PREVIEW HANDLER ====== */
         function setupFilePreviewHandlers(scope) {
-            // Universal file change handler
+            if (scope.dataset.filePreviewReady) return;
+            scope.dataset.filePreviewReady = '1';
             scope.addEventListener('change', (e) => {
                 const input = e.target;
                 if (input.type !== 'file' || !input.files?.[0]) return;
@@ -684,6 +687,9 @@
             const varSel = document.getElementById('modal_variant');
             const pubSel = document.getElementById('modal_published');
             const mount = document.getElementById('fieldMount');
+            const saveError = document.getElementById('blockSaveError');
+            saveError.classList.add('d-none');
+            saveError.textContent = '';
 
             // CSRF
             if (!form.querySelector('input[name="_token"]')) {
@@ -696,11 +702,11 @@
 
             // Setup action
             if (mode === 'create') {
-                form.action = @json(route('pb.blocks.store', $page));
+                form.action = @js(route('pb.blocks.store', $page, false));
                 form.querySelector('input[name="_method"]')?.remove();
                 if (titleEl) titleEl.textContent = 'Add Block';
             } else {
-                form.action = @json(route('pb.blocks.update', ':id')).replace(':id', data.id);
+                form.action = @js(route('pb.blocks.update', '__ID__', false)).replace('__ID__', data.id);
                 let m = form.querySelector('input[name="_method"]');
                 if (!m) {
                     m = document.createElement('input');
@@ -734,26 +740,13 @@
             if (fieldsEl) {
                 mount.appendChild(fieldsEl);
 
-                // 1. Initialize repeaters
                 initRepeater(mount);
+                hydrateFields(mount, dataPayload);
                 initLinkPickers(mount);
                 initIconPickers(mount);
-
-                // 2. Hydrate after two animation frames (DOM fully painted, no fixed-ms fragility)
-                if (dataPayload && typeof dataPayload === 'object') {
-                    requestAnimationFrame(() => requestAnimationFrame(() => {
-                        hydrateFields(mount, dataPayload);
-                        initLinkPickers(mount);
-                        initIconPickers(mount);
-                        syncIconPickers(mount);
-                        refreshExistingImagePreviews(mount, data.data || {});
-                    }));
-                }
-
-                // 3. Setup file previews
+                syncIconPickers(mount);
+                refreshExistingImagePreviews(mount, dataPayload);
                 setupFilePreviewHandlers(mount);
-
-                // 4. Type-specific bindings
                 attachTypeBindings(typeSel.value, mount, mode, data.data || {});
             }
 
@@ -784,6 +777,7 @@
                     stripLeftoverPlaceholders(mount);
 
                     const submitBtn = document.getElementById('modalSubmit');
+                    saveError.classList.add('d-none');
                     submitBtn.disabled = true;
                     submitBtn.textContent = 'Saving…';
 
@@ -801,35 +795,21 @@
                         const json = await res.json().catch(() => null);
 
                         if (res.ok && json?.ok) {
-                            iziToast.success({
-                                title: 'Saved',
-                                message: json.message || 'Block saved.',
-                                position: 'topRight',
-                                timeout: 3500,
-                            });
                             bsModal?.hide();
                             if (json.block) {
                                 updateBlockCard(json.block);
                             }
                             pbRefreshPreview();
+                            window.iziToast?.success({ title: 'Saved', message: json.message || 'Block saved.', position: 'topRight', timeout: 3500 });
                         } else {
-                            const msgs = json?.errors
+                            saveError.textContent = json?.errors
                                 ? Object.values(json.errors).flat().join(' ')
                                 : (json?.message || 'An error occurred while saving.');
-                            iziToast.error({
-                                title: 'Error',
-                                message: msgs,
-                                position: 'topRight',
-                                timeout: 6000,
-                            });
+                            saveError.classList.remove('d-none');
                         }
-                    } catch (err) {
-                        iziToast.error({
-                            title: 'Network Error',
-                            message: 'Could not reach the server. Please try again.',
-                            position: 'topRight',
-                            timeout: 5000,
-                        });
+                    } catch {
+                        saveError.textContent = 'Could not reach the server. Please try again.';
+                        saveError.classList.remove('d-none');
                     } finally {
                         submitBtn.disabled = false;
                         submitBtn.textContent = 'Save';
@@ -1148,7 +1128,7 @@
 <div class="row g-3">
   <div class="col-md-4"><label class="form-label small-label">Small label above the headline</label><input class="form-control" name="data[kicker]" maxlength="80"></div>
   <div class="col-md-8"><label class="form-label small-label">Headline*</label><input class="form-control" name="data[title]" required maxlength="180"></div>
-  <div class="col-12"><label class="form-label small-label">Intro</label><textarea class="form-control" rows="3" name="data[subtitle]" maxlength="400"></textarea></div>
+  <div class="col-12"><label class="form-label small-label">Intro</label><textarea class="form-control" rows="5" name="data[subtitle]" maxlength="{{ \App\Support\PageBlueprint::PAGE_HEADER_INTRO_MAX }}"></textarea></div>
   <div class="col-md-6"><label class="form-label small-label">Main button text</label><input class="form-control" name="data[primary_text]" maxlength="60"></div>
   ${linkControl('data[primary_link]', 'Main button link', 'col-md-6')}
   <div class="col-md-6"><label class="form-label small-label">Second link text</label><input class="form-control" name="data[secondary_text]" maxlength="60"></div>
@@ -1277,7 +1257,9 @@
                 case 'event_facts':
                     return html(`
 <div class="row g-3">
-  <div class="col-12"><div class="alert alert-info mb-0">Shows the date, place and type of the event this page is linked to. Link the page under Page settings, Bind to Event.</div></div>
+  <div class="col-12"><div class="alert alert-info mb-0">The date, location and event type come from the linked event. ${EVENT_SETTINGS_URL
+    ? `<a class="alert-link" href="${escapeHtml(EVENT_SETTINGS_URL)}" target="_blank" rel="noopener">Edit the linked event</a>`
+    : `<a class="alert-link" href="${escapeHtml(PAGE_SETTINGS_URL)}" target="_blank" rel="noopener">Choose an event in Page settings</a>`}</div></div>
   <div class="col-md-6"><label class="form-label small-label">Heading (optional)</label><input class="form-control" name="data[title]" maxlength="120" placeholder="At a glance"></div>
   <div class="col-md-6"><label class="form-label small-label">Note (optional)</label><input class="form-control" name="data[note]" maxlength="300"></div>
   <div class="col-md-6"><label class="form-label small-label">Button text (hidden after the event)</label><input class="form-control" name="data[button_text]" maxlength="60"></div>
@@ -2816,55 +2798,20 @@
 
 
 
-                // Hydrate after two paint frames (replaces fragile setTimeout)
-
-                requestAnimationFrame(() => requestAnimationFrame(() => {
-
-                    console.log(`💾 Hydrating ${arrKey} items...`);
-
-
-
-                    arrVal.forEach((row, i) => {
-
-                        if (row && typeof row === 'object' && !Array.isArray(row)) {
-
-                            Object.entries(row).forEach(([rk, rv]) => {
-
-                                if (rv === null || rv === undefined) return;
-
-
-
-                                if (Array.isArray(rv)) {
-
-                                    console.log(`🔗 Found nested array: ${arrKey}[${i}].${rk}`, rv);
-
-                                    hydrateNestedArray(scope, arrKey, i, rk, rv);
-
-                                } else if (typeof rv === 'object') {
-
-                                    return;
-
-                                } else {
-
-                                    setVal(`data[${arrKey}][${i}][${rk}]`, rv, scope);
-
-                                }
-
-                            });
-
-                        } else {
-
-                            setVal(`data[${arrKey}][${i}]`, row, scope);
-
-                        }
-
-                    });
-
-
-
-                    console.log(`✅ Finished hydrating ${arrKey}`);
-
-                }));
+                arrVal.forEach((row, i) => {
+                    if (row && typeof row === 'object' && !Array.isArray(row)) {
+                        Object.entries(row).forEach(([rk, rv]) => {
+                            if (rv === null || rv === undefined) return;
+                            if (Array.isArray(rv)) {
+                                hydrateNestedArray(scope, arrKey, i, rk, rv);
+                            } else if (typeof rv !== 'object') {
+                                setVal(`data[${arrKey}][${i}][${rk}]`, rv, scope);
+                            }
+                        });
+                    } else {
+                        setVal(`data[${arrKey}][${i}]`, row, scope);
+                    }
+                });
 
             }
 
@@ -3179,7 +3126,8 @@
                 const toggleBtn = e.target.closest('[data-action="toggle-publish"]');
                 if (!toggleBtn) return;
                 const newState = toggleBtn.dataset.published !== '1';
-                fetch(@json(route('pb.blocks.publish', ['block' => '__ID__'])).replace('__ID__', toggleBtn.dataset.id), {
+                toggleBtn.disabled = true;
+                fetch(@js(route('pb.blocks.publish', '__ID__', false)).replace('__ID__', toggleBtn.dataset.id), {
                     method: 'POST',
                     headers: {
                         'Accept': 'application/json',
@@ -3189,20 +3137,13 @@
                     body: JSON.stringify({ is_published: newState }),
                     credentials: 'same-origin',
                 }).then(r => r.json()).then(json => {
-                    if (!json.ok) return;
-                    toggleBtn.dataset.published = newState ? '1' : '0';
-                    toggleBtn.title = newState ? 'Unpublish' : 'Publish';
-                    toggleBtn.querySelector('i').className = `bi ${newState ? 'bi-eye-slash' : 'bi-eye'}`;
-                    const badge = toggleBtn.closest('.block-row')?.querySelector('[data-pub-badge]');
-                    if (badge) {
-                        badge.className = newState ? 'badge bg-success-subtle text-success' : 'badge bg-danger-subtle text-danger';
-                        badge.textContent = newState ? 'Live' : 'Draft';
-                    }
+                    if (!json.ok || !json.block) throw new Error('Could not update publish status');
+                    updateBlockCard(json.block);
                     pbRefreshPreview();
-                    iziToast.success({ title: newState ? 'Published' : 'Unpublished', message: '', position: 'topRight', timeout: 2500 });
+                    window.iziToast?.success({ title: newState ? 'Published' : 'Unpublished', position: 'topRight', timeout: 2500 });
                 }).catch(() => {
-                    iziToast.error({ title: 'Error', message: 'Could not update publish status.', position: 'topRight' });
-                });
+                    window.iziToast?.error({ title: 'Error', message: 'Could not update publish status.', position: 'topRight' });
+                }).finally(() => { toggleBtn.disabled = false; });
             });
 
             // Clone block
@@ -3210,7 +3151,7 @@
                 const cloneBtn = e.target.closest('[data-action="clone"]');
                 if (!cloneBtn) return;
                 cloneBtn.disabled = true;
-                fetch(@json(route('pb.blocks.clone', ['block' => '__ID__'])).replace('__ID__', cloneBtn.dataset.id), {
+                fetch(@js(route('pb.blocks.clone', '__ID__', false)).replace('__ID__', cloneBtn.dataset.id), {
                     method: 'POST',
                     headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': getCSRF() },
                     credentials: 'same-origin',
@@ -3330,7 +3271,7 @@
                 }));
 
                 try {
-                    const res = await fetch(@json(route('pb.blocks.reorder', $page)), {
+                    const res = await fetch(@js(route('pb.blocks.reorder', $page, false)), {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
@@ -3372,6 +3313,12 @@
                     ? 'badge bg-success-subtle text-success'
                     : 'badge bg-danger-subtle text-danger';
                 badge.textContent = block.is_published ? 'Live' : 'Draft';
+            }
+            const toggle = row.querySelector('[data-action="toggle-publish"]');
+            if (toggle) {
+                toggle.dataset.published = block.is_published ? '1' : '0';
+                toggle.title = block.is_published ? 'Unpublish' : 'Publish';
+                toggle.querySelector('i').className = `bi ${block.is_published ? 'bi-eye-slash' : 'bi-eye'}`;
             }
             const preview = row.querySelector('[data-block-preview]');
             if (preview) preview.textContent = extractPreviewText(block);

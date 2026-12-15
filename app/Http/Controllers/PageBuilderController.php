@@ -361,7 +361,7 @@ class PageBuilderController extends Controller
         abort_unless(Page::forWebsite()->whereKey($block->page_id)->exists(), 404);
         PageBlueprint::ensureValidType($block->type);
         $block->update(['is_published' => $request->boolean('is_published')]);
-        return response()->json(['ok' => true, 'is_published' => $block->is_published]);
+        return response()->json(['ok' => true, 'is_published' => $block->is_published, 'block' => $block]);
     }
 
     public function cloneBlock(Block $block)

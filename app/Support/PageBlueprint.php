@@ -6,6 +6,8 @@ use Illuminate\Validation\Rule;
 
 final class PageBlueprint
 {
+    public const PAGE_HEADER_INTRO_MAX = 1000;
+
     /**
      * Allowed block types. Keep these aligned to your Blade partial filenames
      * under resources/views/user/pages/block/{type}.blade.php
@@ -118,7 +120,7 @@ final class PageBlueprint
             'page_header' => [
                 'kicker'         => ['nullable', 'string', 'max:80'],
                 'title'          => ['required', 'string', 'max:180'],
-                'subtitle'       => ['nullable', 'string', 'max:400'],
+                'subtitle'       => ['nullable', 'string', 'max:' . self::PAGE_HEADER_INTRO_MAX],
                 'primary_text'   => ['nullable', 'string', 'max:60'],
                 'primary_link'   => self::linkRule(),
                 'secondary_text' => ['nullable', 'string', 'max:60'],

@@ -208,6 +208,30 @@ class CybersecurityForBusinessSeederTest extends TestCase
         (new EventSeatConfirmed($order))->assertSeeInHtml($location)->assertSeeInText($location);
     }
 
+    public function test_the_admin_editor_can_save_every_seeded_training_block(): void
+    {
+        Storage::fake('public');
+        $this->seed(CybersecurityForBusinessPageSeeder::class);
+        $page = Page::where('slug', 'cybersecurity-for-business')->firstOrFail();
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+
+        $this->get(route('pb.blocks', $page))->assertOk()->assertSee('Edit the linked event');
+        foreach ($page->blocks()->get() as $block) {
+            $data = $block->data;
+            unset($data['image']);
+            if ($block->type === 'page_header') {
+                $this->assertGreaterThan(400, mb_strlen($data['subtitle']));
+                $data['title'] = 'Updated training headline';
+            }
+
+            $this->putJson(route('pb.blocks.update', $block), [
+                'type' => $block->type, 'variant' => $block->variant, 'is_published' => $block->is_published, 'data' => $data,
+            ])->assertOk()->assertJsonPath('block.id', $block->id);
+        }
+
+        $this->get(route('pb.blocks.preview', [$page, 'pb_edit' => 1]))->assertOk()->assertSee('Updated training headline');
+    }
+
     public function test_the_invoice_photo_is_backfilled_without_rebuilding_sections(): void
     {
         $disk = Storage::fake('public');
