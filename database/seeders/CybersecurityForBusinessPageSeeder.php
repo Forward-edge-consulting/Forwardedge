@@ -19,8 +19,8 @@ use Illuminate\Support\Str;
  *
  * Run on the server:   php artisan db:seed --class=CybersecurityForBusinessPageSeeder --force
  *
- * - Safe to run twice. Existing event, forms and page are reused. Existing sections receive
- *   missing corporate invoice media and navigation without replacing page builder edits.
+ * - Safe to run twice. Existing event, forms and page are reused. Earlier versions receive the
+ *   hybrid attendance wording and missing corporate invoice media and navigation in place.
  *   To rebuild the sections from scratch:  REBUILD_SALES_PAGE=1 php artisan db:seed --class=... --force
  * - The event and page are created as DRAFTS. Publish both once management has approved the commercial terms.
  * - Needs `php artisan storage:link` (the README setup already asks for it).
@@ -41,6 +41,22 @@ class CybersecurityForBusinessPageSeeder extends Seeder
 
     private const CORPORATE_INTRO = 'Request an invoice for your organisation or register a team. The three-day programme costs ₦75,000 per participant. We’ll confirm your seats once payment is received.';
 
+    private const EVENT_DESCRIPTION = 'Three days of practical, instructor-led cybersecurity training for business teams, covering AI-enabled fraud, protecting accounts and information, human risk and incident response.';
+
+    private const ATTENDANCE = 'Attend in person in Lagos or join online.';
+
+    private const LOCATION = 'Lagos, Nigeria or online';
+
+    private const HERO_LEAD = 'Building cyber-resilient organisations in the age of AI.';
+
+    private const FORMAT_NOTE = 'Hybrid, instructor-led training.';
+
+    private const PAGE_DESCRIPTION = 'Three-day, instructor-led corporate cybersecurity training for business teams: AI-enabled fraud, protecting accounts and information, human risk and incident response.';
+
+    private const HYBRID_PAGE_DESCRIPTION = 'Three-day hybrid, instructor-led corporate cybersecurity training for business teams: AI-enabled fraud, protecting accounts and information, human risk and incident response.';
+
+    private const ONLINE_FAQ = ['q' => 'How can I attend?', 'a' => 'The programme is hybrid. ' . self::ATTENDANCE];
+
     /** Photo names already reported as missing, so each is mentioned once. */
     private array $missing = [];
 
@@ -53,6 +69,7 @@ class CybersecurityForBusinessPageSeeder extends Seeder
 
         $rebuild = filter_var(env('REBUILD_SALES_PAGE', false), FILTER_VALIDATE_BOOLEAN);
         if ($page->blocks()->exists() && !$rebuild) {
+            $this->updateAttendanceCopy($page);
             $this->updateCorporateSection($page, $corporate);
             $this->command?->info("Existing sections kept for /{$page->slug}. Use REBUILD_SALES_PAGE=1 to rebuild.");
             $this->reportVisibility($event, $page);
@@ -69,6 +86,42 @@ class CybersecurityForBusinessPageSeeder extends Seeder
         });
 
         $this->reportVisibility($event, $page);
+    }
+
+    private function updateAttendanceCopy(Page $page): void
+    {
+        foreach ($page->blocks()->whereIn('type', ['page_header', 'event_facts', 'rich_text', 'faq_list'])->get() as $block) {
+            $data = $block->data;
+
+            switch ($block->type) {
+                case 'page_header':
+                    if (isset($data['subtitle'])) {
+                        $data['subtitle'] = str_replace(self::HERO_LEAD . "\n\n", self::HERO_LEAD . ' ' . self::ATTENDANCE . "\n\n", $data['subtitle']);
+                    }
+                    break;
+                case 'event_facts':
+                    if (isset($data['note'])) {
+                        $data['note'] = str_replace('Physical, instructor-led training.', self::FORMAT_NOTE, $data['note']);
+                    }
+                    break;
+                case 'rich_text':
+                    if (isset($data['body'])) {
+                        $data['body'] = str_replace('Morning refreshment break included.', 'A morning break is also scheduled.', $data['body']);
+                    }
+                    break;
+                case 'faq_list':
+                    foreach ($data['items'] ?? [] as $index => $item) {
+                        if (($item['a'] ?? null) === 'No. It is physical, instructor-led training.') {
+                            $data['items'][$index] = self::ONLINE_FAQ + $item;
+                        }
+                    }
+                    break;
+            }
+
+            if ($data !== $block->data) {
+                $block->update(['data' => $data]);
+            }
+        }
     }
 
     private function reportVisibility(Event $event, Page $page): void
@@ -129,6 +182,8 @@ class CybersecurityForBusinessPageSeeder extends Seeder
     {
         $existing = Event::where('slug', self::SLUG)->first();
         if ($existing) {
+            $this->updateEventAttendance($existing);
+
             return $existing;
         }
 
@@ -138,9 +193,9 @@ class CybersecurityForBusinessPageSeeder extends Seeder
         return Event::create([
             'title' => 'Cybersecurity for Business',
             'slug' => self::SLUG,
-            'short_description' => 'Three days of practical, instructor-led cybersecurity training for business teams, covering AI-enabled fraud, protecting accounts and information, human risk and incident response.',
+            'short_description' => self::EVENT_DESCRIPTION . ' ' . self::ATTENDANCE,
             'thumbnail' => $this->photo('hero', 'events/thumbnails'),
-            'location' => 'Lagos, Nigeria',
+            'location' => self::LOCATION,
             'venue' => 'Forward Edge Consulting Limited office',
             'start_date' => Carbon::create(2027, 1, 12, 10, 0, 0, $tz),
             'end_date' => Carbon::create(2027, 1, 14, 16, 0, 0, $tz),
@@ -151,7 +206,7 @@ class CybersecurityForBusinessPageSeeder extends Seeder
             'highlights' => [
                 ['value' => '3 days', 'label' => 'Practical sessions'],
                 ['value' => '10am to 4pm', 'label' => 'Daily'],
-                ['value' => 'In person', 'label' => 'Instructor-led'],
+                ['value' => 'Hybrid', 'label' => 'Instructor-led'],
                 ['value' => '₦75,000', 'label' => 'Per participant'],
             ],
             'cta_type' => 'register',
@@ -160,8 +215,33 @@ class CybersecurityForBusinessPageSeeder extends Seeder
             'price' => 75000,
             'organizer_name' => 'Forward Edge Consulting Limited',
             'organizer_email' => config('contact.email'),
-            'meta_description' => 'Three-day corporate cybersecurity training, 12-14 January 2027. Practical, instructor-led and built for business teams.',
+            'meta_description' => 'Three-day hybrid corporate cybersecurity training, 12-14 January 2027. Practical, instructor-led and built for business teams.',
         ]);
+    }
+
+    private function updateEventAttendance(Event $event): void
+    {
+        if ($event->location === 'Lagos, Nigeria') {
+            $event->location = self::LOCATION;
+        }
+        if ($event->short_description === self::EVENT_DESCRIPTION) {
+            $event->short_description .= ' ' . self::ATTENDANCE;
+        }
+        if ($event->meta_description) {
+            $event->meta_description = str_replace('Three-day corporate cybersecurity training,', 'Three-day hybrid corporate cybersecurity training,', $event->meta_description);
+        }
+
+        $highlights = $event->highlights ?? [];
+        foreach ($highlights as $index => $highlight) {
+            if (($highlight['value'] ?? null) === 'In person') {
+                $highlights[$index]['value'] = 'Hybrid';
+            }
+        }
+        if ($highlights !== ($event->highlights ?? [])) {
+            $event->highlights = $highlights;
+        }
+
+        $event->save();
     }
 
     private function page(Event $event): Page
@@ -175,10 +255,12 @@ class CybersecurityForBusinessPageSeeder extends Seeder
                 'show_on_events' => true,
                 'meta' => [
                     'title' => 'Cybersecurity for Business | 12-14 January 2027 | Forward Edge Consulting',
-                    'description' => 'Three-day, instructor-led corporate cybersecurity training for business teams: AI-enabled fraud, protecting accounts and information, human risk and incident response.',
+                    'description' => self::HYBRID_PAGE_DESCRIPTION,
                     'keywords' => 'cybersecurity training, corporate cybersecurity training Lagos, cyber resilience, AI fraud awareness',
                 ],
             ]);
+        } elseif (($page->meta['description'] ?? null) === self::PAGE_DESCRIPTION) {
+            $page->meta = array_replace($page->meta, ['description' => self::HYBRID_PAGE_DESCRIPTION]);
         }
         $page->pageable_type = Event::class;
         $page->pageable_id = $event->id;
@@ -322,7 +404,7 @@ class CybersecurityForBusinessPageSeeder extends Seeder
             ['page_header', array_filter([
                 'kicker' => 'Cybersecurity for Business · 12–14 January 2027',
                 'title' => 'Cyber Threats Are Evolving. Is Your Organisation Keeping Up?',
-                'subtitle' => "Building cyber-resilient organisations in the age of AI.\n\nWhile businesses use AI to improve productivity and automate operations, cybercriminals can use the same technology to scale attacks and make fraudulent communications more convincing. From AI-enabled impersonation and payment fraud to ransomware and data breaches, organisations cannot afford to wait for an incident before strengthening their defences. Prepare your team for the threats of 2027 with Forward Edge Consulting Limited’s three-day corporate cybersecurity training.",
+                'subtitle' => self::HERO_LEAD . ' ' . self::ATTENDANCE . "\n\nWhile businesses use AI to improve productivity and automate operations, cybercriminals can use the same technology to scale attacks and make fraudulent communications more convincing. From AI-enabled impersonation and payment fraud to ransomware and data breaches, organisations cannot afford to wait for an incident before strengthening their defences. Prepare your team for the threats of 2027 with Forward Edge Consulting Limited’s three-day corporate cybersecurity training.",
                 'primary_text' => $cta['primary_text'],
                 'primary_link' => $cta['primary_link'],
                 'secondary_text' => $cta['secondary_text'],
@@ -332,7 +414,7 @@ class CybersecurityForBusinessPageSeeder extends Seeder
             ])],
             ['event_facts', [
                 'title' => '12–14 January 2027',
-                'note' => 'Daily, 10 am–4 pm. Physical, instructor-led training. ₦75,000 per participant for all three days.',
+                'note' => 'Daily, 10 am–4 pm. ' . self::FORMAT_NOTE . ' ₦75,000 per participant for all three days.',
                 'button_text' => 'Register for Training',
                 'button_link' => '#register',
             ]],
@@ -395,7 +477,7 @@ class CybersecurityForBusinessPageSeeder extends Seeder
                 'body' => RichText::cleanDocument($this->day('Human risk and resilience', [
                     ['10 am–1 pm: Managing Human Cyber Risk and Building a Security Culture', 'Accidental, negligent and malicious behaviour; pressure, trust and convenience; role and process risks; AI-enabled deception and workplace AI use; knowledge versus behaviour; continuous role-specific learning, scenario assessments, targeted interventions, measurement, leadership accountability and a positive reporting culture.'],
                     ['2–4 pm: Cybersecurity Incident Response and Organisational Resilience', 'Recognition, reporting, escalation, roles, containment, evidence preservation, communication, recovery, continuity and lessons learned; responding to suspected AI-enabled fraud; 90-day improvement planning with internal capability and support requirements.'],
-                ], '90-day cybersecurity improvement action plan.') . '<p>Daily lunch break: 1–2 pm. Morning refreshment break included.</p>'),
+                ], '90-day cybersecurity improvement action plan.') . '<p>Daily lunch break: 1–2 pm. A morning break is also scheduled.</p>'),
             ], $this->pic('day3', 'blocks/rich_text', 'right'))],
             ['cta_band', array_merge([
                 'title' => 'Prepare your organisation before an incident forces you to act',
@@ -432,7 +514,7 @@ class CybersecurityForBusinessPageSeeder extends Seeder
                     ['q' => 'Can my organisation register multiple participants?', 'a' => 'Yes. Use corporate registration to request an invoice or register multiple attendees.'],
                     ['q' => 'Do I need previous cybersecurity experience?', 'a' => 'No specialist background is required.'],
                     ['q' => 'Is the fee for all three days?', 'a' => 'Yes. The participation fee is ₦75,000 per person for the full programme.'],
-                    ['q' => 'Is this an online programme?', 'a' => 'No. It is physical, instructor-led training.'],
+                    self::ONLINE_FAQ,
                     ['q' => 'Is this a specialist AI cybersecurity course?', 'a' => 'No. It is a comprehensive corporate cybersecurity programme that integrates AI-related threats and safe AI use into practical business security.'],
                     ['q' => 'How can I ask questions?', 'a' => 'Use the contact details below, or send us a message from the contact page.'],
                 ],
