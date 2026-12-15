@@ -73,6 +73,7 @@ class CybersecurityForBusinessSeederTest extends TestCase
             ->assertSee('id="corporate"', false)
             ->assertSeeInOrder(['id="register"', 'href="#corporate"', 'id="corporate"'], false)
             ->assertSee('₦75,000')
+            ->assertSee('Iwaya Road, 58 Iwaya Rd, Yaba, Lagos State or online')
             ->assertSee('Hybrid, instructor-led training.')
             ->assertSee('Attend in person in Lagos or join online.')
             ->assertSee('Continue to pay by bank transfer')
@@ -167,7 +168,7 @@ class CybersecurityForBusinessSeederTest extends TestCase
         $event = Event::where('slug', 'cybersecurity-for-business')->firstOrFail();
         $page = Page::where('slug', 'cybersecurity-for-business')->firstOrFail();
         $event->update([
-            'status' => 'published', 'location' => 'Lagos, Nigeria',
+            'status' => 'published', 'location' => 'Lagos, Nigeria or online', 'venue' => 'Forward Edge Consulting Limited office',
             'highlights' => [['value' => 'In person', 'label' => 'Instructor-led'], ['value' => '3 days', 'label' => 'Custom label']],
         ]);
         $page->update(['status' => 'published']);
@@ -186,7 +187,9 @@ class CybersecurityForBusinessSeederTest extends TestCase
 
         $this->assertSame('published', $page->fresh()->status);
         $this->assertSame('published', $event->fresh()->status);
-        $this->assertSame('Lagos, Nigeria or online', $event->fresh()->location);
+        $location = 'Iwaya Road, 58 Iwaya Rd, Yaba, Lagos State or online';
+        $this->assertSame($location, $event->fresh()->location);
+        $this->assertNull($event->fresh()->venue);
         $this->assertSame(['Hybrid', '3 days'], array_column($event->fresh()->highlights, 'value'));
         $this->assertSame('Hybrid, instructor-led training. Custom note.', $facts->fresh()->data['note']);
         $this->assertSame('Custom heading', $facts->fresh()->data['title']);
@@ -194,14 +197,15 @@ class CybersecurityForBusinessSeederTest extends TestCase
         $this->assertSame('<p>Custom agenda. A morning break is also scheduled.</p>', $agenda->fresh()->data['body']);
 
         $this->get('/cybersecurity-for-business')->assertOk()
-            ->assertSee('The programme is hybrid.')
+            ->assertSee($location)->assertSee('The programme is hybrid.')
+            ->assertDontSee('Forward Edge Consulting Limited office')
             ->assertDontSee('Physical, instructor-led training.')
             ->assertDontSee('It is physical, instructor-led training.');
-        $this->get('/events?when=upcoming')->assertOk()->assertSee('Lagos, Nigeria or online');
+        $this->get('/events?when=upcoming')->assertOk()->assertSee($location);
 
         $order = new EventOrder(['name' => 'Ada Obi', 'reference' => 'FE-HYBRID']);
         $order->setRelation('event', $event->fresh());
-        (new EventSeatConfirmed($order))->assertSeeInHtml('Lagos, Nigeria or online')->assertSeeInText('Lagos, Nigeria or online');
+        (new EventSeatConfirmed($order))->assertSeeInHtml($location)->assertSeeInText($location);
     }
 
     public function test_the_invoice_photo_is_backfilled_without_rebuilding_sections(): void

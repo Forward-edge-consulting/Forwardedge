@@ -28,8 +28,7 @@ use Illuminate\Support\Str;
  * - Paid registration uses Paystack bank transfer. Set PAYSTACK_SECRET_KEY in .env and add
  *   https://YOUR-DOMAIN/webhooks/paystack as the webhook URL in the Paystack dashboard.
  *
- * Deliberately NOT on the page, because the brief lists them as unconfirmed: trainer profiles, the full venue
- * address, the WhatsApp link, the list of inclusions and the certificate. Add them in the page builder when approved.
+ * Add trainer profiles, the WhatsApp link, inclusions and the certificate in the page builder once confirmed.
  */
 class CybersecurityForBusinessPageSeeder extends Seeder
 {
@@ -45,7 +44,7 @@ class CybersecurityForBusinessPageSeeder extends Seeder
 
     private const ATTENDANCE = 'Attend in person in Lagos or join online.';
 
-    private const LOCATION = 'Lagos, Nigeria or online';
+    private const LOCATION = 'Iwaya Road, 58 Iwaya Rd, Yaba, Lagos State or online';
 
     private const HERO_LEAD = 'Building cyber-resilient organisations in the age of AI.';
 
@@ -196,7 +195,6 @@ class CybersecurityForBusinessPageSeeder extends Seeder
             'short_description' => self::EVENT_DESCRIPTION . ' ' . self::ATTENDANCE,
             'thumbnail' => $this->photo('hero', 'events/thumbnails'),
             'location' => self::LOCATION,
-            'venue' => 'Forward Edge Consulting Limited office',
             'start_date' => Carbon::create(2027, 1, 12, 10, 0, 0, $tz),
             'end_date' => Carbon::create(2027, 1, 14, 16, 0, 0, $tz),
             'timezone' => 'Africa/Lagos',
@@ -221,8 +219,11 @@ class CybersecurityForBusinessPageSeeder extends Seeder
 
     private function updateEventAttendance(Event $event): void
     {
-        if ($event->location === 'Lagos, Nigeria') {
+        if (in_array($event->location, ['Lagos, Nigeria', 'Lagos, Nigeria or online'], true)) {
             $event->location = self::LOCATION;
+        }
+        if ($event->venue === 'Forward Edge Consulting Limited office') {
+            $event->venue = null;
         }
         if ($event->short_description === self::EVENT_DESCRIPTION) {
             $event->short_description .= ' ' . self::ATTENDANCE;
