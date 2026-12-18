@@ -29,7 +29,7 @@
   $d = $block->data ?? [];
   $kicker        = $d['kicker']        ?? null;
   $title         = $d['title']         ?? null;
-  $progressText  = $d[''] ?? null;
+  $progressText  = $d['progress_text'] ?? $d['desc'] ?? null;
   $items         = is_array($d['items'] ?? null) ? $d['items'] : [];
 
   // Normalize list entries: accept ["text", ...] or [{"text":"..."}]
@@ -60,7 +60,7 @@
           </div>
 
           @if(!empty($progressText))
-            <p class="desc wow fadeInUp" data-wow-delay=".5s">{!! pb_text($progressText) !!}
+            <p class="desc wow fadeInUp" data-wow-delay=".5s">{!! pb_text($progressText) !!}</p>
           @endif
         </div>
       </div>
@@ -68,7 +68,7 @@
 
     {{-- Cards --}}
     <div class="row row-gap-4">
-      @forelse($items as $i => $item)
+      @foreach($items as $i => $item)
         @php
           $icon  = $item['icon'] ?? null;
           $head  = $item['title'] ?? '';
@@ -114,35 +114,14 @@
             </div>
           </div>
         </div>
-      @empty
-        {{-- Optional: render 1 placeholder card when empty --}}
-        <div class="col-lg-4 col-md-6">
-          <div class="countup-item style-2">
-            <span class="count-icon"><i class="tji-complete"></i></span>
-            <span class="steps">01.</span>
-            <div class="count-inner">
-              <span class="count-text">Your Headline</span>
-              <div class="mt-2 fw-medium">Your subtitle here</div>
-              <p class="mb-2 mt-1">Add a short descriptive line about this highlight.</p>
-              <ul class="list-unstyled m-0">
-                <li class="d-flex align-items-start gap-2 mb-1">
-                  <i class="tji-check-circle mt-1"></i><span>First bullet</span>
-                </li>
-                <li class="d-flex align-items-start gap-2 mb-1">
-                  <i class="tji-check-circle mt-1"></i><span>Second bullet</span>
-                </li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      @endforelse
+      @endforeach
     </div>
   </div>
   <div class="bg-shape-1">
-    <img src="assets/images/shape/pattern-2.svg" alt="">
+    <img src="{{ asset('frontend/assets/images/shape/pattern-2.svg') }}" alt="">
   </div>
   <div class="bg-shape-2">
-    <img src="assets/images/shape/pattern-3.svg" alt="">
+    <img src="{{ asset('frontend/assets/images/shape/pattern-3.svg') }}" alt="">
   </div>
 </section>
 

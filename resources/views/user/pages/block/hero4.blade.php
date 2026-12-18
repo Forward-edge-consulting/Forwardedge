@@ -12,12 +12,7 @@
     $secondaryText = $d['secondary_button_text'] ?? null;
     $secondaryLink = $d['secondary_button_link'] ?? null;
 
-    $rawImage = $d['hero_image'] ?? null;
-    $heroImage = $rawImage
-        ? (Str::startsWith($rawImage, ['http://', 'https://', '//'])
-            ? $rawImage
-            : asset('storage/' . ltrim($rawImage, '/')))
-        : null;
+    $heroImage = pb_image_url($d['hero_image'] ?? null);
 @endphp
 
 @push('styles')

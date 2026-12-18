@@ -116,6 +116,27 @@ class PageBuilderV2Test extends TestCase
 
     // ---- saving and rendering sections ------------------------------------
 
+    public function test_classic_sections_keep_their_media_and_links_on_a_nested_page_url(): void
+    {
+        $page = $this->page();
+        $this->addBlock($page, 'hero3', ['title' => 'Practical training', 'banner_image' => 'assets/images/about/about-1.webp']);
+        $this->addBlock($page, 'sections2', ['title' => 'Course details', 'desc' => 'An introduction to the training.'], 20);
+        $this->addBlock($page, 'marquees', ['slides' => [['title' => 'Sessions for business teams']]], 30);
+        $this->addBlock($page, 'closing_cta', [
+            'title' => 'Book a place', 'ctas' => [['text' => 'Request a corporate invoice', 'href' => '#corporate']],
+        ], 40);
+
+        $this->actingAs($this->admin())->get(route('pb.blocks.preview', $page))->assertOk()
+            ->assertSee('data-native-scroll data-page-builder', false)
+            ->assertSee('frontend/assets/css/pages.css', false)
+            ->assertSee(asset('frontend/assets/images/about/about-1.webp'), false)
+            ->assertSee(asset('frontend/assets/images/shape/pattern-2.svg'), false)
+            ->assertSee('An introduction to the training.')
+            ->assertSee('href="#corporate"', false)
+            ->assertDontSee('src=""', false)
+            ->assertDontSee('id="tj-preloader"', false);
+    }
+
     public function test_a_text_section_is_cleaned_on_save_and_requires_content(): void
     {
         $this->actingAs($this->admin());

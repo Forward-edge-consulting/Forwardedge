@@ -1,19 +1,6 @@
 @php
-    use Illuminate\Support\Facades\Storage;
-    use Illuminate\Support\Str;
   $d = $block->data ?? [];
   $items = is_array($d['items'] ?? null) ? $d['items'] : [];
-  if (!isset($imgUrl)) {
-        $imgUrl = function ($path = null, $fallbackAsset = null) {
-            if (blank($path)) {
-                return $fallbackAsset ? asset($fallbackAsset) : '';
-            }
-            if (Str::startsWith($path, ['http://', 'https://', '//', '/'])) {
-                return $path; // already absolute
-            }
-            return Storage::url($path); // e.g. blocks/... -> /storage/blocks/...
-        };
-    }
 @endphp
 @push('styles')
 <style>
@@ -86,9 +73,9 @@
                     <div class="testimonial-author">
                       <div class="author-inner">
                         <div class="author-img">
-                          @php $photo = $imgUrl($it['photo'] ?? null); @endphp
+                          @php $photo = pb_image_url($it['photo'] ?? null); @endphp
                           @if($photo)
-                            <img src="{{ $photo }}" alt="{{ $name ?: 'Client photo' }}">
+                            <img src="{{ $photo }}" alt="{{ $name ?: 'Client photo' }}" loading="lazy" decoding="async">
                           @endif
                         </div>
                         <div class="author-header">
@@ -123,17 +110,13 @@
             <div class="swiper-pagination-area"></div>
           </div>
 
-          <div class="slider-prev">
-            <span class="anim-icon">
-              <i class="tji-arrow-left"></i>
-              <i class="tji-arrow-left"></i>
-            </span>
-          </div>
-          <div class="slider-next">
-            <span class="anim-icon">
-              <i class="tji-arrow-right"></i>
-              <i class="tji-arrow-right"></i>
-            </span>
+          <div class="fe-testimonial-navigation">
+            <button class="slider-prev" type="button" aria-label="Previous testimonial">
+              <span class="anim-icon" aria-hidden="true"><i class="tji-arrow-left"></i><i class="tji-arrow-left"></i></span>
+            </button>
+            <button class="slider-next" type="button" aria-label="Next testimonial">
+              <span class="anim-icon" aria-hidden="true"><i class="tji-arrow-right"></i><i class="tji-arrow-right"></i></span>
+            </button>
           </div>
 
           <div class="bg-shape-3">

@@ -5,7 +5,7 @@
     $tone = in_array(($d['tone'] ?? 'white'), ['white', 'tint', 'navy'], true) ? ($d['tone'] ?? 'white') : 'white';
     $anchor = $d['anchor'] ?? 'register';
     $paystack = app(\App\Services\Paystack::class);
-    $image = !empty($d['image']) ? asset('storage/' . ltrim($d['image'], '/')) : null;
+    $image = pb_image_url($d['image'] ?? null);
     $flip = ($d['image_side'] ?? 'right') === 'left';
 @endphp
 @include('user.pages.block.partials.assets')

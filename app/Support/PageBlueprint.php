@@ -125,8 +125,11 @@ final class PageBlueprint
                 'primary_link'   => self::linkRule(),
                 'secondary_text' => ['nullable', 'string', 'max:60'],
                 'secondary_link' => self::linkRule(),
+                'show_event_countdown' => ['nullable', 'boolean'],
                 'image'          => $fileImg,
                 'image_alt'      => ['nullable', 'string', 'max:160'],
+                'slide_image'    => $fileImg,
+                'slide_image_alt' => ['nullable', 'string', 'max:160'],
             ],
 
             /* ================= RICH TEXT ================= */

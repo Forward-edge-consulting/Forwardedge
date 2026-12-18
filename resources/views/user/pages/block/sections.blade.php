@@ -42,22 +42,6 @@
     // slider mode (optional): add 'as_slider' => true in $d
 
 @endphp
-@php
-    use Illuminate\Support\Facades\Storage;
-    use Illuminate\Support\Str;
-
-    if (!isset($imgUrl)) {
-        $imgUrl = function ($path = null, $fallbackAsset = null) {
-            if (blank($path)) {
-                return $fallbackAsset ? asset($fallbackAsset) : '';
-            }
-            if (Str::startsWith($path, ['http://', 'https://', '//', '/'])) {
-                return $path;
-            }
-            return Storage::url($path); // "blocks/..." -> "/storage/blocks/..."
-        };
-    }
-@endphp
 
 <section class="tj-service-section-5 section-gap pb-rich-text">
     <div class="container">
@@ -106,7 +90,7 @@
 
                                     @if (!empty($it['subtitle']))
                                         <div>
-                                            <h4 class="subtitle ">{!! pb_text($it['subtitle']) !!}<h4>
+                                            <h4 class="subtitle">{!! pb_text($it['subtitle']) !!}</h4>
                                         </div>
                                     @endif
 
@@ -134,11 +118,11 @@
 
                             </div>
 
-                            @php $serviceImage = $imgUrl(data_get($it, 'image')); @endphp
+                            @php $serviceImage = pb_image_url(data_get($it, 'image')); @endphp
                             @if($serviceImage)
                                 <div class="service-img">
-                                    <img src="{{ $serviceImage }}"
-                                        alt="{{ e(data_get($it, 'title', 'Service')) }}">
+                                    <img src="{{ $serviceImage }}" loading="lazy" decoding="async"
+                                        alt="{{ data_get($it, 'title', 'Service') }}">
                                 </div>
                             @endif
 

@@ -31,8 +31,9 @@
             image.classList.add('is-active');
             image.removeAttribute('aria-hidden');
             current = next;
-            caption.textContent = image.dataset.caption;
-            if (manual) status.textContent = `Image ${current + 1} of ${slides.length}: ${image.dataset.caption}`;
+            const description = image.dataset.caption || image.alt;
+            if (caption) caption.textContent = description;
+            if (manual) status.textContent = `Image ${current + 1} of ${slides.length}${description ? `: ${description}` : ''}`;
             schedule();
         };
         carousel.querySelector('[data-slide-prev]').addEventListener('click', event => show(current - 1, true, event.detail === 0));

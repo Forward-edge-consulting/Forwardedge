@@ -2,7 +2,7 @@
     $d = $block->data ?? [];
     $form = !empty($d['form_id']) ? \App\Models\Form::find($d['form_id']) : null;
     $tone = in_array(($d['tone'] ?? 'white'), ['white', 'tint', 'navy'], true) ? ($d['tone'] ?? 'white') : 'white';
-    $image = !empty($d['image']) ? asset('storage/' . ltrim($d['image'], '/')) : null;
+    $image = pb_image_url($d['image'] ?? null);
     $flip = ($d['image_side'] ?? 'right') === 'left';
 @endphp
 @include('user.pages.block.partials.assets')

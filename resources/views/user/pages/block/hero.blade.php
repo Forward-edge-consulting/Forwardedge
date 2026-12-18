@@ -132,12 +132,7 @@
         </div>
 
             @php
-                $img = $d['banner_image'] ?? null;
-                $src = $img
-                    ? (\Illuminate\Support\Str::startsWith($img, ['http://', 'https://', '//', '/'])
-                        ? $img
-                        : \Illuminate\Support\Facades\Storage::url($img))
-                    : null;
+                $src = pb_image_url($d['banner_image'] ?? null);
             @endphp
 
             @if($src)

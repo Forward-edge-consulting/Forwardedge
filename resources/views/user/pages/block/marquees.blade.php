@@ -7,25 +7,7 @@
 
   // Make a unique class to scope the Swiper instance (so multiple blocks can coexist)
   $uid = 'marquee-' . ($block->id ?? uniqid());
-@endphp
-
-
-@php
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
-
-if (!isset($imgUrl)) {
-  $imgUrl = function ($path = null, $fallbackAsset = null) {
-      if (blank($path)) return $fallbackAsset ? asset($fallbackAsset) : '';
-      if (Str::startsWith($path, ['http://','https://','//','/'])) return $path;
-      return Storage::url($path); // "blocks/..." -> "/storage/blocks/..."
-  };
-}
-
-// Accept slides from $slides or $d['slides']
-$slides = $slides ?? ($d['slides'] ?? []);
-@endphp
-@if(!empty($slides))
+@endphp@if(!empty($slides))
 @push('styles')
     <style>
         .{{ $uid }}.tj-marquee-section {
@@ -51,7 +33,7 @@ $slides = $slides ?? ($d['slides'] ?? []);
         @foreach($slides as $s)
           @php
             $title = data_get($s, 'title', '');
-            $img   = $imgUrl(data_get($s, 'image'));
+            $img   = pb_image_url(data_get($s, 'image'));
           @endphp
           @continue(blank($title) && blank($img))
 
@@ -59,9 +41,11 @@ $slides = $slides ?? ($d['slides'] ?? []);
             @if($title !== '')
               <h4 class="marquee-text mb-0">{!! pb_text($title) !!}</h4>
             @endif
-            <div class="marquee-img">
-              <img src="{{ $img }}" alt="{{ $title ?: 'Slide' }}" loading="lazy">
-            </div>
+            @if ($img)
+              <div class="marquee-img">
+                <img src="{{ $img }}" alt="{{ $title ?: 'Slide' }}" loading="lazy" decoding="async">
+              </div>
+            @endif
           </div>
         @endforeach
       </div>

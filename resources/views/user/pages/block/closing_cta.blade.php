@@ -24,8 +24,8 @@
             <div class="d-inline-flex flex-wrap gap-2 justify-content-center">
               @foreach ($ctas as $c)
                 @php
-                  $href = $c['link']      ?? null;
-                  $text = $c['link_text'] ?? null;
+                  $href = $c['link'] ?? $c['href'] ?? null;
+                  $text = $c['link_text'] ?? $c['text'] ?? null;
                 @endphp
                 @continue(blank($href) || blank($text))
                 <a class="tj-primary-btn" href="{{ $href }}">

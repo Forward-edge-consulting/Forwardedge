@@ -23,22 +23,6 @@
     $textColorMuted = $textColor . 'D0'; // ~82% opacity for muted text
 @endphp
 @php
-    use Illuminate\Support\Facades\Storage;
-    use Illuminate\Support\Str;
-
-    // Helper to normalize any image path to a web URL (define once)
-    if (!isset($imgUrl)) {
-        $imgUrl = function ($path = null, $fallbackAsset = null) {
-            if (blank($path)) {
-                return $fallbackAsset ? asset($fallbackAsset) : '';
-            }
-            if (Str::startsWith($path, ['http://', 'https://', '//', '/'])) {
-                return $path; // already absolute
-            }
-            return Storage::url($path); // e.g. blocks/... -> /storage/blocks/...
-        };
-    }
-
     // Prefer explicit variables, else fall back to the $d[...] payload
     $kicker     = $kicker     ?? ($d['kicker']     ?? null);
     $title      = $title      ?? ($d['title']      ?? null);
@@ -51,7 +35,7 @@
 
     // Banner (left) - accept either controller vars or $d['banner_left']
     $bannerLeftPath = $bannerLeft ?? ($banner_left ?? ($d['banner_left'] ?? null));
-    $bannerLeftUrl  = $imgUrl($bannerLeftPath);
+    $bannerLeftUrl  = pb_image_url($bannerLeftPath);
 @endphp
 
 @push('styles')
@@ -161,7 +145,7 @@
                               <div class="mb-3 d-flex justify-content-center">
                                 <div class="circle-wrap">
                                   <img
-                                    src="{{ $imgUrl($c['image'] ?? null) }}"
+                                    src="{{ pb_image_url($c['image'] ?? null) }}" loading="lazy" decoding="async"
                                     alt="{{ $c['title'] ?? 'About card' }}">
                                 </div>
                               </div>
@@ -204,7 +188,7 @@
       {{-- Left big banner --}}
       <div class="col-12 col-xl-6">
         <div class="h7-about-banner wow fadeInUp" data-wow-delay=".2s">
-          <img data-speed=".8" src="{{ $bannerLeftUrl }}" alt="About banner">
+          <img data-speed=".8" src="{{ $bannerLeftUrl }}" alt="About banner" loading="lazy" decoding="async">
         </div>
       </div>
 
@@ -236,7 +220,7 @@
               <div class="col-12 col-md-6">
                 <div class="img-box style-2 wow fadeInUp"
                      data-wow-delay="{{ $delay }}s"
-                     data-bg-image="{{ $imgUrl($t['bg'] ?? null) }}">
+                     data-bg-image="{{ pb_image_url($t['bg'] ?? null) }}">
                 </div>
               </div>
 
@@ -244,7 +228,7 @@
               <div class="col-12 col-md-6">
                 <div class="customers-box style-2 wow fadeInUp" data-wow-delay="{{ $delay }}s">
                   <div class="customers-bg"
-                       data-bg-image="{{ $imgUrl($t['bg'] ?? null) }}">
+                       data-bg-image="{{ pb_image_url($t['bg'] ?? null) }}">
                   </div>
                   @if(!empty($t['text']))
                     <h6 class="customers-text wow fadeInLeft" data-wow-delay=".6s">{!! pb_text($t['text']) !!}</h6>

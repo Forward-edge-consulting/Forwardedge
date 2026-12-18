@@ -160,7 +160,7 @@
 <body @yield('body_attributes')>
     <div class="body-overlay"></div>
 
-    <!-- Preloader Start -->
+    @unless (View::hasSection('page_builder'))
     <div class="tj-preloader is-loading" id="tj-preloader">
         <div class="tj-preloader-inner">
             <div class="tj-preloader-ball-wrap">
@@ -192,7 +192,7 @@
             window.addEventListener('pageshow', function (e) { if (e.persisted) hide(); });
         })();
     </script>
-    <!-- Preloader end -->
+    @endunless
 
     <!-- back to top start -->
     <div id="tj-back-to-top"><span id="tj-back-to-top-percentage"></span></div>
@@ -353,19 +353,21 @@
                         <!-- Note: CSRF helper removed - inline syncCsrfToken() below handles it -->
 
                         <script src="{{ asset('frontend/assets/js/bootstrap.bundle.min.js') }}"></script>
+                        @unless (View::hasSection('page_builder'))
                         <script src="{{ asset('frontend/assets/js/gsap.min.js') }}"></script>
                         <script src="{{ asset('frontend/assets/js/ScrollSmoother.js') }}"></script>
                         <script src="{{ asset('frontend/assets/js/gsap-scroll-to-plugin.min.js') }}"></script>
                         <script src="{{ asset('frontend/assets/js/gsap-scroll-trigger.min.js') }}"></script>
                         <script src="{{ asset('frontend/assets/js/gsap-split-text.min.js') }}"></script>
+                        <script src="{{ asset('frontend/assets/js/wow.min.js') }}"></script>
+                        @endunless
                         <script src="{{ asset('frontend/assets/js/jquery.nice-select.min.js') }}"></script>
                         <script src="{{ asset('frontend/assets/js/swiper.min.js') }}"></script>
                         <script src="{{ asset('frontend/assets/js/odometer.min.js') }}"></script>
                         <script src="{{ asset('frontend/assets/js/venobox.min.js') }}"></script>
                         <script src="{{ asset('frontend/assets/js/appear.min.js') }}"></script>
-                        <script src="{{ asset('frontend/assets/js/wow.min.js') }}"></script>
                         <script src="{{ asset('frontend/assets/js/meanmenu.js') }}"></script>
-                        <script src="{{ asset('frontend/assets/js/main.js') }}"></script>
+                        <script src="{{ asset('frontend/assets/js/main.js') }}?v=2"></script>
 
                         <script>
                             // CSRF Token Management

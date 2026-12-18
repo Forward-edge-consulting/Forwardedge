@@ -1139,6 +1139,19 @@
     <div class="mt-2"><img data-preview-key="image" style="max-width:100%;height:auto;display:none"></div>
   </div>
   <div class="col-md-6"><label class="form-label small-label">Image description (for screen readers)</label><input class="form-control" name="data[image_alt]" maxlength="160"></div>
+  <div class="col-md-6">
+    <label class="form-label small-label">Second image for mobile slideshow (optional)</label>
+    <input class="form-control" type="file" name="data[slide_image]" accept=".webp,.jpg,.jpeg,.png" data-file-key="slide_image">
+    <div class="mt-2"><img data-preview-key="slide_image" style="max-width:100%;height:auto;display:none"></div>
+  </div>
+  <div class="col-md-6"><label class="form-label small-label">Second image description (for screen readers)</label><input class="form-control" name="data[slide_image_alt]" maxlength="160"></div>
+  <div class="col-md-6">
+    <label class="form-label small-label" for="header-event-countdown">Linked event countdown</label>
+    <select class="form-select" id="header-event-countdown" name="data[show_event_countdown]">
+      <option value="0">Hide</option>
+      <option value="1">Show before the event starts</option>
+    </select>
+  </div>
 </div>`);
 
                 case 'rich_text':

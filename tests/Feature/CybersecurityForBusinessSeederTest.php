@@ -13,6 +13,7 @@ use App\Models\User;
 use Carbon\Carbon;
 use Database\Seeders\CybersecurityForBusinessPageSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -64,12 +65,17 @@ class CybersecurityForBusinessSeederTest extends TestCase
         $page->update(['status' => 'published']);
         $this->get('/cybersecurity-for-business')->assertOk()
             ->assertSee('Registration for this event is not open yet.')
+            ->assertDontSee('data-event-countdown', false)
             ->assertDontSee(route('events.register.submit', $event->slug));
         $event->update(['status' => 'published']);
         $this->get('/cybersecurity-for-business')->assertOk()
+            ->assertSee('fe-page-builder fe-training-sales', false)
+            ->assertSee('frontend/assets/css/cybersecurity-training.css', false)
+            ->assertSee('frontend/assets/js/cybersecurity-training.js', false)
             ->assertSee('<h1>Cybersecurity for Business</h1>', false)
             ->assertSee('12–14 January 2027 · Lagos and online')
             ->assertSee('Three days of practical training to help your team spot AI-enabled fraud')
+            ->assertSee('data-event-countdown="2027-01-12T10:00:00+01:00"', false)
             ->assertSee('Request Corporate Invoice')
             ->assertSee('id="register"', false)
             ->assertSee('id="corporate"', false)
@@ -84,6 +90,11 @@ class CybersecurityForBusinessSeederTest extends TestCase
 
         $this->assertNull($event->thumbnail, 'no site image is reused when no photo is supplied');
         $this->assertSame(0, $page->blocks()->get()->filter(fn ($b) => !empty($b->data['image']))->count());
+
+        $this->travelTo(Carbon::parse('2027-01-12 08:59:59', 'UTC'));
+        $this->get($page->url)->assertOk()->assertSee('<dd data-countdown-seconds="1">01</dd>', false);
+        $this->travelTo(Carbon::parse('2027-01-12 09:00:00', 'UTC'));
+        $this->get($page->url)->assertOk()->assertDontSee('data-event-countdown', false);
     }
 
     public function test_supplied_photos_are_used_in_the_page_and_event(): void
@@ -102,9 +113,11 @@ class CybersecurityForBusinessSeederTest extends TestCase
         $hero = Page::where('slug', 'cybersecurity-for-business')->firstOrFail()->blocks()->first()->data;
 
         $this->assertSame('blocks/page_header/cybersecurity-for-business-hero-workshop-2027.jpg', $hero['image']);
+        $this->assertSame('blocks/page_header/slides/cybersecurity-for-business-hero-2027.jpg', $hero['slide_image']);
         $this->assertSame('Colleagues in a workshop', $hero['image_alt']);
         $this->assertSame('events/thumbnails/cybersecurity-for-business-hero-2027.jpg', $event->thumbnail);
         Storage::disk('public')->assertExists($hero['image']);
+        Storage::disk('public')->assertExists($hero['slide_image']);
         Storage::disk('public')->assertExists($event->thumbnail);
 
         $day2 = Page::where('slug', 'cybersecurity-for-business')->firstOrFail()->blocks()->get()->first(fn ($b) => str_starts_with($b->data['title'] ?? '', 'Day 2'))->data;
@@ -256,6 +269,7 @@ class CybersecurityForBusinessSeederTest extends TestCase
             'image_side' => 'left',
             'body' => '<p>Edited programme overview.</p>',
         ] + $overview->data]);
+        file_put_contents($this->photoDir . '/hero.jpg', 'original-hero-bytes');
         file_put_contents($this->photoDir . '/hero-workshop.jpg', 'hero-workshop-bytes');
         file_put_contents($this->photoDir . '/overview-workshop.jpg', 'overview-workshop-bytes');
         file_put_contents($this->photoDir . '/photos.json', json_encode(['hero-workshop' => 'Colleagues in a workshop']));
@@ -267,19 +281,41 @@ class CybersecurityForBusinessSeederTest extends TestCase
         $overview->refresh();
         $this->assertSame('blocks/page_header/cybersecurity-for-business-hero-workshop-2027.jpg', $hero->data['image']);
         $this->assertSame('Colleagues in a workshop', $hero->data['image_alt']);
+        $this->assertSame('1', $hero->data['show_event_countdown']);
         $this->assertSame('blocks/rich_text/cybersecurity-for-business-overview-workshop-2027.jpg', $overview->data['image']);
         $this->assertSame('left', $overview->data['image_side']);
         $disk->assertExists([$hero->data['image'], $overview->data['image']]);
+        $this->assertSame('original-hero-bytes', $disk->get($hero->data['slide_image']));
         $this->get($page->url)->assertOk()
+            ->assertSee('has-mobile-slideshow')
+            ->assertSee($hero->data['slide_image'], false)
             ->assertSeeInOrder(['12–14 January 2027 · Lagos and online', '<h1>Cybersecurity for Business</h1>', 'href="#register"', 'href="#corporate"'], false)
             ->assertSee('Edited programme overview.')
             ->assertDontSee('While businesses use AI to improve productivity');
+
+        $this->actingAs(User::factory()->create(['role' => 'admin']));
+        $this->post(route('pb.blocks.update', $hero), [
+            '_method' => 'PUT',
+            'type' => 'page_header',
+            'data' => [
+                'title' => $hero->data['title'],
+                'slide_image' => UploadedFile::fake()->image('hero-slide.jpg'),
+                'slide_image_alt' => 'Edited slide description',
+                'show_event_countdown' => '0',
+            ],
+        ], ['Accept' => 'application/json'])->assertOk();
+        $hero->refresh();
+        $editedSlide = $hero->data['slide_image'];
+        $disk->assertExists($editedSlide);
 
         $hero->update(['data' => ['subtitle' => 'Edited hero intro', 'image' => 'blocks/page_header/custom.jpg'] + $hero->data]);
         $this->seed(CybersecurityForBusinessPageSeeder::class);
 
         $this->assertSame('Edited hero intro', $hero->fresh()->data['subtitle']);
         $this->assertSame('blocks/page_header/custom.jpg', $hero->fresh()->data['image']);
+        $this->assertSame($editedSlide, $hero->fresh()->data['slide_image']);
+        $this->assertSame('Edited slide description', $hero->fresh()->data['slide_image_alt']);
+        $this->assertSame('0', $hero->fresh()->data['show_event_countdown']);
     }
 
     public function test_the_invoice_photo_is_backfilled_without_rebuilding_sections(): void

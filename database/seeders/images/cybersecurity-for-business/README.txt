@@ -2,7 +2,7 @@ Photos for the Cybersecurity for Business page. The seeder reads these files by 
 
   hero-workshop.jpg      top of the training page
   overview-workshop.jpg  beside the programme overview
-  hero.jpg               the event picture and the picture in the confirmation email
+  hero.jpg               second hero slide on mobile, event picture and confirmation email picture
   day1.jpg, day2.jpg, day3.jpg   beside each day of the agenda
   band.jpg      behind the first call-to-action band
   register.jpg  beside the registration form

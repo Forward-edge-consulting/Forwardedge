@@ -39,13 +39,7 @@
   $colA = $columns[0] ?? [];
   $colB = $columns[1] ?? [];
 
-  $aboutImage = $data['about_image'] ?? ($aboutImage ?? null);
-
-  $src = function($path) {
-      if (!$path || !is_string($path)) return null;
-      if (Str::startsWith($path, ['http://','https://','//'])) return $path;
-      return asset('storage/' . ltrim($path, '/'));
-  };
+  $aboutImage = pb_image_url($data['about_image'] ?? $aboutImage ?? null);
 
   $asLines = function($maybeList) {
       if (!is_array($maybeList)) return [];
@@ -155,7 +149,7 @@
     <div class="row gy-5 align-items-center">
 
       {{-- Left: text + columns --}}
-      <div class="col-xl-6 col-lg-6">
+      <div class="{{ $aboutImage ? 'col-lg-6' : 'col-12' }}">
         <div class="about-content-area h6-about-content style-1 wow fadeInLeft" data-wow-delay=".2s">
           <div class="sec-heading style-2 style-6">
 
@@ -240,17 +234,15 @@
       </div>
 
       {{-- Right: image --}}
-      <div class="col-xl-6 col-lg-6">
-        <div class="about-img-area h6-about-img wow fadeInRight" data-wow-delay=".3s">
-          <div class="about-img overflow-hidden">
-            @if($src($aboutImage))
-              <img data-speed=".8" src="{{ $src($aboutImage) }}" alt="About Banner">
-            @else
-              <img data-speed=".8" src="{{ asset('frontend/assets/images/about/about-1.webp') }}" alt="About Banner">
-            @endif
+      @if($aboutImage)
+        <div class="col-lg-6">
+          <div class="about-img-area h6-about-img wow fadeInRight" data-wow-delay=".3s">
+            <div class="about-img overflow-hidden">
+              <img data-speed=".8" src="{{ $aboutImage }}" alt="About Banner" loading="lazy" decoding="async">
+            </div>
           </div>
         </div>
-      </div>
+      @endif
 
     </div>
   </div>

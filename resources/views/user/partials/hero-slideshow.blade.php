@@ -27,6 +27,4 @@
     @media (prefers-reduced-motion:reduce) { .fe-hero-slideshow .fe-hero-slide { transition:none; } }
 </style>
 @endpush
-@push('scripts')
-<script src="{{ asset('frontend/assets/js/hero-slideshow.js') . '?v=20261028-2' }}" defer></script>
-@endpush
+@include('user.partials.hero-slideshow-script')

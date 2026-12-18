@@ -10,23 +10,6 @@
   // Items (image + title + link_text + link)
   $items = is_array($d['items'] ?? null) ? $d['items'] : [];
 @endphp
-@php
-    use Illuminate\Support\Facades\Storage;
-    use Illuminate\Support\Str;
-
-    // Helper to normalize any image path to a web URL (define once)
-    if (!isset($imgUrl)) {
-        $imgUrl = function ($path = null, $fallbackAsset = null) {
-            if (blank($path)) {
-                return $fallbackAsset ? asset($fallbackAsset) : '';
-            }
-            if (Str::startsWith($path, ['http://', 'https://', '//', '/'])) {
-                return $path; // already absolute
-            }
-            return Storage::url($path); // e.g. blocks/... -> /storage/blocks/...
-        };
-    }
-@endphp
 
 @push('styles')
 <style>
@@ -58,7 +41,8 @@
       margin-top: 2rem;
     }
     .fe-gallery-section .project-img img{
-      min-height: 280px;
+      min-height: 0;
+      aspect-ratio: 4 / 3;
     }
   }
 </style>
@@ -95,15 +79,15 @@
         <div class="project-wrapper h7-project-wrapper">
           @foreach($items as $i => $it)
             @php
-              $image = $imgUrl($it['image'] ?? null);
+              $image = pb_image_url($it['image'] ?? null);
             @endphp
             @continue(blank($image) && blank($it['title'] ?? null) && blank($it['link'] ?? null))
             <div class="project-item h4-project-item tj-sticky-panel wow fadeInUp" data-wow-delay=".{{ 3 + $i }}s">
-              <div class="project-img">
-                @if($image)
-                  <img src="{{ $image }}" alt="{{ $it['title'] ?? 'Gallery item' }}">
-                @endif
-              </div>
+              @if($image)
+                <div class="project-img">
+                  <img src="{{ $image }}" alt="{{ $it['title'] ?? 'Gallery item' }}" loading="lazy" decoding="async">
+                </div>
+              @endif
               <div class="project-content">
                 <div class="project-text">
                   <div>

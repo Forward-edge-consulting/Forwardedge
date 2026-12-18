@@ -1,7 +1,11 @@
 @php
     $d = $block->data ?? [];
     $tone = in_array(($d['tone'] ?? 'white'), ['white', 'tint', 'navy'], true) ? ($d['tone'] ?? 'white') : 'white';
-    $cols = in_array((string) ($d['columns'] ?? '3'), ['2', '3', '4'], true) ? (string) ($d['columns'] ?? '3') : '3';
+    $cols = match ($d['columns'] ?? null) {
+        2, '2' => '2',
+        4, '4' => '4',
+        default => '3',
+    };
 @endphp
 @include('user.pages.block.partials.assets')
 <section class="fe-pb is-{{ $tone }}">

@@ -157,6 +157,21 @@ class CybersecurityForBusinessPageSeeder extends Seeder
             $data = $this->refreshWorkshopPhoto($data, 'hero', 'blocks/page_header');
         }
 
+        $data['show_event_countdown'] ??= '1';
+
+        return $this->addHeroSlide($data);
+    }
+
+    private function addHeroSlide(array $data): array
+    {
+        if (filled($data['image'] ?? null) && !array_key_exists('slide_image', $data)) {
+            $slide = $this->photo('hero', 'blocks/page_header/slides');
+            if ($slide) {
+                $data['slide_image'] = $slide;
+                $data['slide_image_alt'] = $this->alt('hero');
+            }
+        }
+
         return $data;
     }
 
@@ -460,7 +475,7 @@ class CybersecurityForBusinessPageSeeder extends Seeder
         ] + $this->corporateLink(self::CORPORATE_ANCHOR);
 
         return [
-            ['page_header', array_filter([
+            ['page_header', $this->addHeroSlide(array_filter([
                 'kicker' => self::HERO_KICKER,
                 'title' => self::HERO_TITLE,
                 'subtitle' => self::HERO_INTRO,
@@ -468,9 +483,10 @@ class CybersecurityForBusinessPageSeeder extends Seeder
                 'primary_link' => $cta['primary_link'],
                 'secondary_text' => $cta['secondary_text'],
                 'secondary_link' => $cta['secondary_link'],
+                'show_event_countdown' => '1',
                 'image' => $this->photo('hero-workshop', 'blocks/page_header'),
                 'image_alt' => $this->alt('hero-workshop') ?: null,
-            ])],
+            ]))],
             ['event_facts', [
                 'title' => '12–14 January 2027',
                 'note' => 'Daily, 10 am–4 pm. ' . self::FORMAT_NOTE . ' ₦75,000 per participant for all three days.',

@@ -1,6 +1,4 @@
 @php
-    use Illuminate\Support\Str;
-
      /** @var \App\Models\Block $block */
      $d = $block->data ?? [];
 
@@ -12,25 +10,7 @@
 
     $description = trim((string) ($d['description'] ?? ($d['sub_text'] ?? '')));
 
-    $imgRaw = $d['banner_image']
-        ?? ($d['image'] ?? ($d['hero_image'] ?? null));
-
-    $src = function ($path) {
-        if (!$path || !is_string($path)) {
-            return null;
-        }
-         if (Str::startsWith($path, ['http://', 'https://', '//'])) {
-             return $path;
-        }
-        return asset(Str::startsWith($path, ['frontend/', 'assets/']) ? $path : 'storage/' . ltrim($path, '/'));
-    };
-
-    $image = $src($imgRaw);
-    $iconImage = $src($d['verified_icon'] ?? null);
-    $iconClass = trim((string) ($d['icon_bi'] ?? ($d['icon'] ?? '')));
-    if ($iconClass) {
-        $iconClass = preg_replace('/[^a-z0-9\-\s]/i', '', $iconClass) ?: '';
-    }
+    $image = pb_image_url($d['banner_image'] ?? $d['image'] ?? $d['hero_image'] ?? null);
 @endphp
 
 
@@ -58,8 +38,7 @@
 
                         @if($image)
                         <div class="h7-hero-banner">
-                             <img class="wow fadeInUpBig" data-wow-delay=".8s" src="{{ $image }}"
-                                 alt="Hero Banner" style="width: 651px; height:850px">
+                             <img src="{{ $image }}" alt="">
                          </div>
                         @endif
                      </div>
@@ -71,7 +50,7 @@
      </div>
      <div class="circle-text-wrap wow fadeInUp" data-wow-delay="2.2s">
          <span class="circle-text" data-bg-image="{{asset('frontend/assets/images/hero/circle-text.webp')}}"></span>
-         <a class="circle-icon" href="service.html"><i class="tji-arrow-down-big"></i></a>
+         <a class="circle-icon" href="{{ url('/services') }}" aria-label="Explore services"><i class="tji-arrow-down-big" aria-hidden="true"></i></a>
      </div>
      <div class="h7-hero-shape h7-hero-shape-1 wow fadeInUpBig" data-wow-delay="1s"><img class="tj-anim-move-var-big"
              src="{{asset('frontend/assets/images/shape/h7-hero-blur-1.png')}}" alt=""></div>

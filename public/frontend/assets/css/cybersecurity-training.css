@@ -1,0 +1,122 @@
+.fe-training-sales {
+    --training-gold: #f3bc55;
+    --training-gold-light: #ffe3a2;
+    --training-gold-ink: #775012;
+    --training-navy: #081a2c;
+    --training-gold-button: linear-gradient(115deg, #ffdf8a, #edaa36);
+}
+
+.fe-training-sales .fe-pb-header {
+    color: #e0ecf4;
+    background: radial-gradient(ellipse at 85% 15%, #234864 0%, transparent 48%),
+        radial-gradient(ellipse at 4% 87%, #1d3544 0%, transparent 35%), var(--training-navy);
+}
+
+.fe-training-sales .fe-pb-header h1 { color: #fff; }
+.fe-training-sales .fe-pb-header .fe-pb-link { color: #edf5fc; }
+.fe-training-sales .fe-pb-header .fe-pb-link:hover { color: var(--training-gold-light); }
+.fe-training-sales .fe-pb-header .fe-pb-kicker { color: var(--training-gold-light); }
+.fe-training-sales .fe-pb-header .fe-pb-kicker::before {
+    content: '';
+    display: inline-block;
+    width: 19px;
+    height: 2px;
+    margin-inline-end: 8px;
+    vertical-align: middle;
+    background: var(--training-gold);
+}
+
+.fe-training-sales .fe-pb-countdown {
+    color: var(--training-gold-light);
+    border-color: #a87d35;
+    background: #2c251c;
+    box-shadow: 0 0 22px rgba(243, 188, 85, .09);
+}
+.fe-training-sales .fe-pb-countdown dl > div + div { border-color: #85642d; }
+
+.fe-training-sales :is(.fe-pb-header, .fe-pb.is-navy) .fe-pb-btn {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    color: #241704;
+    background: var(--training-gold-button);
+    box-shadow: 0 7px 22px rgba(238, 168, 55, .22);
+}
+.fe-training-sales :is(.fe-pb-header, .fe-pb.is-navy) :is(.fe-pb-btn, .fe-pb-link):focus-visible {
+    outline-color: var(--training-gold-light);
+}
+
+.fe-training-sales .fe-pb-event-facts { box-shadow: inset 0 3px #d9a44b; }
+.fe-training-sales .fe-pb-event-facts dt { color: var(--training-gold-ink); }
+.fe-training-sales .fe-pb-icon {
+    color: var(--training-gold-ink);
+    background: #fff2d4;
+    border: 1px solid #f2d69c;
+}
+.fe-training-sales .fe-pb-cards li {
+    background: linear-gradient(155deg, #fffbf3, #fff 54%);
+    box-shadow: 0 8px 26px rgba(8, 26, 44, .05);
+}
+.fe-training-sales .fe-pb.is-navy .fe-pb-cards li { background: rgba(255, 255, 255, .06); }
+.fe-training-sales .fe-pb.has-photo::before {
+    background: radial-gradient(ellipse at 85% 90%, rgba(133, 92, 37, .38), transparent 64%),
+        linear-gradient(95deg, rgba(7, 22, 37, .98), rgba(10, 29, 47, .9) 53%, rgba(10, 29, 47, .74));
+}
+.fe-training-sales .fe-pb-faq details[open] { border-color: #c99d4c; }
+
+@media (min-width: 768px) {
+    .fe-training-sales .fe-pb-header .fe-pb-media {
+        padding: 5px;
+        border-radius: 19px;
+        background: linear-gradient(135deg, #d7a45b, #334e62 47%, #b28040);
+        box-shadow: 0 24px 58px #060f1990;
+    }
+    .fe-training-sales .fe-pb-header .fe-pb-media img { border-radius: 15px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .fe-training-sales .fe-pb-header-copy > :is(.fe-pb-kicker, h1, .fe-pb-lead, .fe-pb-actions, .fe-pb-countdown) {
+        animation: training-hero-entrance .62s cubic-bezier(.2, .7, .2, 1) backwards;
+    }
+    .fe-training-sales .fe-pb-header-copy h1 { animation-delay: 45ms; }
+    .fe-training-sales .fe-pb-header-copy .fe-pb-lead { animation-delay: 90ms; }
+    .fe-training-sales .fe-pb-header-copy .fe-pb-actions { animation-delay: 135ms; }
+    .fe-training-sales .fe-pb-header-copy .fe-pb-countdown { animation-delay: 180ms; }
+    .fe-training-sales .fe-pb-header .fe-pb-media { animation: training-hero-entrance .8s cubic-bezier(.2, .7, .2, 1); }
+
+    .fe-training-sales :is(.fe-pb-header, .fe-pb.is-navy) .fe-pb-btn::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        transform: translateX(-125%);
+        background: linear-gradient(110deg, transparent 15%, rgba(255, 255, 255, .48), transparent 85%);
+    }
+    .fe-training-sales .fe-pb-header .fe-pb-btn::after { animation: training-button-shine 1s .85s ease; }
+    .fe-training-sales :is(.fe-pb-header, .fe-pb.is-navy) .fe-pb-btn:is(:hover, :focus-visible)::after {
+        animation: training-button-shine .74s ease;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+        .fe-training-sales .fe-pb-cards li {
+            transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease;
+        }
+        .fe-training-sales .fe-pb-cards li:is(:hover, :focus-within) {
+            transform: translateY(-4px);
+            border-color: #d7ac64;
+            box-shadow: 0 12px 30px rgba(8, 26, 44, .12);
+        }
+        .fe-training-sales .fe-pb-icon { transition: transform .22s ease; }
+        .fe-training-sales .fe-pb-cards li:is(:hover, :focus-within) .fe-pb-icon { transform: rotate(-7deg) scale(1.07); }
+    }
+}
+
+@keyframes training-hero-entrance {
+    from { opacity: .72; transform: translateY(11px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+@keyframes training-button-shine {
+    from { transform: translateX(-125%); }
+    to { transform: translateX(125%); }
+}

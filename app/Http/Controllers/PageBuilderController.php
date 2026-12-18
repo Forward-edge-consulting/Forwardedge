@@ -781,7 +781,7 @@ class PageBuilderController extends Controller
             'hero2'  => ['hero_image' => 'blocks/hero2', 'banner_image' => 'blocks/hero2'],
             'hero3'  => ['banner_image' => 'blocks/hero3', 'image' => 'blocks/hero3', 'hero_image' => 'blocks/hero3', 'verified_icon' => 'blocks/hero3'],
             'hero4'  => ['hero_image' => 'blocks/hero4'],
-            'page_header' => ['image' => 'blocks/page_header'],
+            'page_header' => ['image' => 'blocks/page_header', 'slide_image' => 'blocks/page_header/slides'],
             'rich_text' => ['image' => 'blocks/rich_text'],
             'cta_band' => ['image' => 'blocks/cta_band'],
             'event_registration' => ['image' => 'blocks/event_registration'],
@@ -792,7 +792,7 @@ class PageBuilderController extends Controller
 
         if (isset($singleFileBlocks[$type])) {
             foreach ($singleFileBlocks[$type] as $field => $path) {
-                $uploadKey = $type === 'form' ? "data.{$field}" : $field;
+                $uploadKey = $type === 'form' || $field === 'slide_image' ? "data.{$field}" : $field;
                 if ($request->hasFile($uploadKey)) {
                     $stored = $request->file($uploadKey)->store($path, 'public');
                     if (!$stored) {
@@ -857,7 +857,7 @@ class PageBuilderController extends Controller
             return $data;
         }
 
-        $fileKeys = ['banner_image', 'banner_left', 'image', 'bg', 'photo', 'hero_image', 'about_image', 'verified_icon'];
+        $fileKeys = ['banner_image', 'banner_left', 'image', 'bg', 'photo', 'hero_image', 'about_image', 'verified_icon', 'slide_image'];
         $disk = Storage::disk('public');
 
         foreach ($data as $key => $value) {
@@ -880,7 +880,7 @@ class PageBuilderController extends Controller
     {
         if (!$data) return;
 
-        $fileKeys = ['banner_image', 'banner_left', 'image', 'bg', 'photo', 'hero_image', 'about_image', 'verified_icon'];
+        $fileKeys = ['banner_image', 'banner_left', 'image', 'bg', 'photo', 'hero_image', 'about_image', 'verified_icon', 'slide_image'];
 
         // Delete top-level files
         foreach ($fileKeys as $key) {

@@ -1,6 +1,4 @@
 @php
-  use Illuminate\Support\Str;
-
   /**
    * Expected $block->data shape:
    * {
@@ -39,19 +37,6 @@
       $itemsCount <= 1 => 'col-12',
       $itemsCount === 2 => 'col-lg-6 col-md-6',
       default => 'col-lg-4 col-md-6',
-  };
-
-  // Helpers
-  $src = function ($path) {
-      if (!$path || !is_string($path)) return null;
-      if (Str::startsWith($path, ['http://','https://','//'])) return $path;
-      // allow theme assets to pass through unchanged
-      if (Str::startsWith($path, ['frontend/','assets/'])) return asset($path);
-      return asset('storage/' . ltrim($path, '/'));
-  };
-
-  $resolveProgramImage = function ($path, $i = 0) use ($src) {
-      return $src($path);
   };
 
   // Normalize list: accept ["text", ...] or [{"text":"..."}]
@@ -113,7 +98,7 @@
                 $itTitle = $item['title'] ?? '';
                 $itDesc  = $item['description'] ?? ($item['desc'] ?? null);
                 $itList  = $asLines($item['list'] ?? []);
-                $img     = $resolveProgramImage($item['image'] ?? null, $i);
+                $img     = pb_image_url($item['image'] ?? null);
                 $idx     = str_pad($i + 1, 2, '0', STR_PAD_LEFT) . '.';
                 $itLink  = $item['link'] ?? $link ?? null;
               @endphp
@@ -123,9 +108,9 @@
                   @if($img)
                     <div class="h6-service-thumb">
                       @if($itLink)
-                        <a href="{{ $itLink }}"><img src="{{ $img }}" alt="{{ $itTitle ?: 'Program feature' }}" style></a>
+                        <a href="{{ $itLink }}"><img src="{{ $img }}" alt="{{ $itTitle ?: 'Program feature' }}" loading="lazy" decoding="async"></a>
                       @else
-                        <img src="{{ $img }}" alt="{{ $itTitle ?: 'Program feature' }}" style>
+                        <img src="{{ $img }}" alt="{{ $itTitle ?: 'Program feature' }}" loading="lazy" decoding="async">
                       @endif
                     </div>
                   @endif

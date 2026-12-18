@@ -28,13 +28,16 @@ Progressbar js
 
 (function ($) {
 	"use strict";
+	const builderPage = document.body.hasAttribute("data-page-builder");
+	const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 	$(window).on("load", function () {
+		if (builderPage) return;
 		wowController();
 		gsapController();
 	});
 
 	/* ------------- Gsap registration Js -------------*/
-	gsap.registerPlugin(ScrollTrigger, ScrollSmoother, ScrollToPlugin);
+	if (!builderPage) gsap.registerPlugin(ScrollTrigger, ScrollSmoother, ScrollToPlugin);
 	if ($("#smooth-wrapper").length && $("#smooth-content").length && !document.body.hasAttribute("data-native-scroll")) {
 		gsap.config({
 			nullTargetWarn: false,
@@ -53,7 +56,7 @@ Progressbar js
 	$("[data-bg-image]").each(function () {
 		var $this = $(this),
 			$image = $this.data("bg-image");
-		$this.css("background-image", "url(" + $image + ")");
+		if ($image) this.style.backgroundImage = `url(${JSON.stringify($image)})`;
 	});
 
 	////////////////////////////////////////////////////
@@ -149,39 +152,25 @@ Progressbar js
 
 	////////////////////////////////////////////////////
 	// Client-slider Js
-	if ($(".client-slider").length > 0) {
-		var client = new Swiper(".client-slider", {
+	$(".client-slider, .marquee-slider").each(function () {
+		const builderSlider = this.closest(".fe-page-builder");
+		const autoplay = !builderSlider && !reducedMotion;
+		new Swiper(this, {
 			slidesPerView: "auto",
 			spaceBetween: 0,
-			freemode: true,
-			centeredSlides: true,
-			loop: true,
-			speed: 5000,
-			allowTouchMove: false,
-			autoplay: {
+			centeredSlides: autoplay,
+			loop: autoplay,
+			speed: autoplay ? (this.matches(".client-slider") ? 5000 : 7000) : 300,
+			allowTouchMove: !autoplay,
+			autoplay: autoplay ? {
 				delay: 1,
 				disableOnInteraction: true,
-			},
+			} : false,
 		});
-	}
+	});
 
 	////////////////////////////////////////////////////
 	// Marquee slider Js
-	if ($(".marquee-slider").length > 0) {
-		var marquee = new Swiper(".marquee-slider", {
-			slidesPerView: "auto",
-			spaceBetween: 0,
-			freemode: true,
-			centeredSlides: true,
-			loop: true,
-			speed: 7000,
-			allowTouchMove: false,
-			autoplay: {
-				delay: 1,
-				disableOnInteraction: true,
-			},
-		});
-	}
 	if ($(".h7-team-marquee").length > 0) {
 		var marquee = new Swiper(".h7-team-marquee", {
 			slidesPerView: "auto",
@@ -405,49 +394,53 @@ Progressbar js
 
 	////////////////////////////////////////////////////
 	// Testimonial Slider Js
-	if ($(".testimonial-slider").length > 0) {
-		var testimonial = new Swiper(".testimonial-slider", {
-			slidesPerView: 3,
+	$(".testimonial-slider").each(function () {
+		const wrapper = this.closest(".testimonial-wrapper");
+		const builderSlider = this.closest(".fe-page-builder");
+		const slideCount = this.querySelectorAll(".swiper-slide").length;
+		if (slideCount < 2) return;
+		new Swiper(this, {
+			slidesPerView: Math.min(3, slideCount),
 			spaceBetween: 28,
-			centeredSlides: true,
-			loop: true,
+			centeredSlides: !builderSlider,
+			loop: !builderSlider || slideCount > 3,
 			speed: 1500,
-			autoplay: {
+			autoplay: !builderSlider && !reducedMotion ? {
 				delay: 3000,
-			},
+			} : false,
 			navigation: {
-				nextEl: ".slider-next",
-				prevEl: ".slider-prev",
+				nextEl: wrapper?.querySelector(".slider-next"),
+				prevEl: wrapper?.querySelector(".slider-prev"),
 			},
 			pagination: {
-				el: ".swiper-pagination-area",
+				el: this.querySelector(".swiper-pagination-area"),
 				clickable: true,
 			},
 			breakpoints: {
 				0: {
-					slidesPerView: 1.2,
+					slidesPerView: builderSlider ? 1 : 1.2,
 					spaceBetween: 15,
 					centeredSlides: false,
 				},
 				576: {
-					slidesPerView: 1.3,
+					slidesPerView: builderSlider ? 1 : 1.3,
 					spaceBetween: 20,
 					centeredSlides: false,
 				},
 				768: {
-					slidesPerView: 1.4,
+					slidesPerView: builderSlider ? Math.min(2, slideCount) : 1.4,
 					spaceBetween: 20,
 					centeredSlides: false,
 				},
 				992: {
-					slidesPerView: 3,
+					slidesPerView: Math.min(3, slideCount),
 				},
 				1200: {
-					slidesPerView: 3,
+					slidesPerView: Math.min(3, slideCount),
 				},
 			},
 		});
-	}
+	});
 
 	// Testimonial Slider 2 Js
 	if ($(".testimonial-slider-2").length > 0) {
@@ -805,7 +798,7 @@ Progressbar js
 
 			var loopEnabled = slideCount > 3;
 			var paginationEl = $slider.find(".swiper-pagination-area")[0];
-			var autoplayConfig = slideCount > 1 ? { delay: 2000 } : false;
+			var autoplayConfig = slideCount > 1 && !builderPage && !reducedMotion ? { delay: 2000 } : false;
 
 			var options = {
 				slidesPerView: 1,

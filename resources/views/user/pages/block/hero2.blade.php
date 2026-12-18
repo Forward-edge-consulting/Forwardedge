@@ -10,13 +10,7 @@
     $secondaryLink = $d['link_secondary'] ?? null;
     $secondaryText = trim((string) ($d['link_text_secondary'] ?? ''));
 
-    $imgRaw = $d['hero_image'] ?? $d['banner_image'] ?? ($heroImage ?? null);
-    $src = function ($path) {
-        if (!$path || !is_string($path)) return null;
-        if (Str::startsWith($path, ['http://', 'https://', '//'])) return $path;
-        return asset('storage/' . ltrim($path, '/'));
-    };
-    $heroImage = $src($imgRaw);
+    $heroImage = pb_image_url($d['hero_image'] ?? $d['banner_image'] ?? $heroImage ?? null);
 
     $year = $year
         ?? (function_exists('fe_current_year') ? fe_current_year() : null)
