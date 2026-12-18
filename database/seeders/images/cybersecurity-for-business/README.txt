@@ -1,7 +1,8 @@
 Photos for the Cybersecurity for Business page. The seeder reads these files by name:
 
-  hero.jpg      top of the page (also the event picture and the picture in the confirmation email)
-  overview.jpg  beside the programme overview
+  hero-workshop.jpg      top of the training page
+  overview-workshop.jpg  beside the programme overview
+  hero.jpg               the event picture and the picture in the confirmation email
   day1.jpg, day2.jpg, day3.jpg   beside each day of the agenda
   band.jpg      behind the first call-to-action band
   register.jpg  beside the registration form
@@ -13,4 +14,5 @@ Photos for the Cybersecurity for Business page. The seeder reads these files by 
 Use real photographs you hold the licence for. Do not reuse images already on the site.
 
 Source: all from Pexels (free to use, no attribution required). Pexels photo ids:
-hero 8761329, overview 1181361, day1 5792860, day2 1181336, day3 12903122, band 1181427, register 30690402, corporate 6077778 (KATRIN BOLOVTSOVA), closing 1181354
+hero-workshop 8070723 (Edmond Dantès), overview-workshop 9301295 (Mikhail Nilov)
+hero 8761329, previous overview 1181361, day1 5792860, day2 1181336, day3 12903122, band 1181427, register 30690402, corporate 6077778 (KATRIN BOLOVTSOVA), closing 1181354

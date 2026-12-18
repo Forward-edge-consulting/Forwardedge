@@ -20,7 +20,7 @@ use Illuminate\Support\Str;
  * Run on the server:   php artisan db:seed --class=CybersecurityForBusinessPageSeeder --force
  *
  * - Safe to run twice. Existing event, forms and page are reused. Earlier versions receive the
- *   hybrid attendance wording and missing corporate invoice media and navigation in place.
+ *   updated hero, programme photo, hybrid wording and missing invoice media and navigation in place.
  *   To rebuild the sections from scratch:  REBUILD_SALES_PAGE=1 php artisan db:seed --class=... --force
  * - The event and page are created as DRAFTS. Publish both once management has approved the commercial terms.
  * - Needs `php artisan storage:link` (the README setup already asks for it).
@@ -46,7 +46,19 @@ class CybersecurityForBusinessPageSeeder extends Seeder
 
     private const LOCATION = 'Iwaya Road, 58 Iwaya Rd, Yaba, Lagos State or online';
 
-    private const HERO_LEAD = 'Building cyber-resilient organisations in the age of AI.';
+    private const HERO_TITLE = 'Cybersecurity for Business';
+
+    private const HERO_KICKER = '12–14 January 2027 · Lagos and online';
+
+    private const HERO_INTRO = 'Three days of practical training to help your team spot AI-enabled fraud, protect sensitive information, and respond to incidents.';
+
+    private const LEGACY_HERO_TITLE = 'Cyber Threats Are Evolving. Is Your Organisation Keeping Up?';
+
+    private const LEGACY_HERO_KICKER = 'Cybersecurity for Business · 12–14 January 2027';
+
+    private const LEGACY_HERO_LEAD = 'Building cyber-resilient organisations in the age of AI.';
+
+    private const LEGACY_HERO_BODY = 'While businesses use AI to improve productivity and automate operations, cybercriminals can use the same technology to scale attacks and make fraudulent communications more convincing. From AI-enabled impersonation and payment fraud to ransomware and data breaches, organisations cannot afford to wait for an incident before strengthening their defences. Prepare your team for the threats of 2027 with Forward Edge Consulting Limited’s three-day corporate cybersecurity training.';
 
     private const FORMAT_NOTE = 'Hybrid, instructor-led training.';
 
@@ -68,7 +80,7 @@ class CybersecurityForBusinessPageSeeder extends Seeder
 
         $rebuild = filter_var(env('REBUILD_SALES_PAGE', false), FILTER_VALIDATE_BOOLEAN);
         if ($page->blocks()->exists() && !$rebuild) {
-            $this->updateAttendanceCopy($page);
+            $this->updateSeededSections($page);
             $this->updateCorporateSection($page, $corporate);
             $this->command?->info("Existing sections kept for /{$page->slug}. Use REBUILD_SALES_PAGE=1 to rebuild.");
             $this->reportVisibility($event, $page);
@@ -87,16 +99,14 @@ class CybersecurityForBusinessPageSeeder extends Seeder
         $this->reportVisibility($event, $page);
     }
 
-    private function updateAttendanceCopy(Page $page): void
+    private function updateSeededSections(Page $page): void
     {
         foreach ($page->blocks()->whereIn('type', ['page_header', 'event_facts', 'rich_text', 'faq_list'])->get() as $block) {
             $data = $block->data;
 
             switch ($block->type) {
                 case 'page_header':
-                    if (isset($data['subtitle'])) {
-                        $data['subtitle'] = str_replace(self::HERO_LEAD . "\n\n", self::HERO_LEAD . ' ' . self::ATTENDANCE . "\n\n", $data['subtitle']);
-                    }
+                    $data = $this->updateHero($data);
                     break;
                 case 'event_facts':
                     if (isset($data['note'])) {
@@ -106,6 +116,9 @@ class CybersecurityForBusinessPageSeeder extends Seeder
                 case 'rich_text':
                     if (isset($data['body'])) {
                         $data['body'] = str_replace('Morning refreshment break included.', 'A morning break is also scheduled.', $data['body']);
+                    }
+                    if (($data['title'] ?? null) === 'Programme overview' || filled($data['image'] ?? null)) {
+                        $data = $this->refreshWorkshopPhoto($data, 'overview', 'blocks/rich_text');
                     }
                     break;
                 case 'faq_list':
@@ -121,6 +134,51 @@ class CybersecurityForBusinessPageSeeder extends Seeder
                 $block->update(['data' => $data]);
             }
         }
+    }
+
+    private function updateHero(array $data): array
+    {
+        if (($data['kicker'] ?? null) === self::LEGACY_HERO_KICKER) {
+            $data['kicker'] = self::HERO_KICKER;
+        }
+        if (($data['title'] ?? null) === self::LEGACY_HERO_TITLE) {
+            $data['title'] = self::HERO_TITLE;
+        }
+        $legacyBody = "\n\n" . self::LEGACY_HERO_BODY;
+        $legacyIntro = self::LEGACY_HERO_LEAD . ' ' . self::ATTENDANCE;
+        $subtitle = $data['subtitle'] ?? null;
+        if (in_array($subtitle, [self::LEGACY_HERO_LEAD . $legacyBody, $legacyIntro . $legacyBody], true)) {
+            $data['subtitle'] = self::HERO_INTRO;
+        } elseif ($subtitle !== null) {
+            $data['subtitle'] = str_replace(self::LEGACY_HERO_LEAD . "\n\n", $legacyIntro . "\n\n", $subtitle);
+        }
+
+        if (($data['title'] ?? null) === self::HERO_TITLE || filled($data['image'] ?? null)) {
+            $data = $this->refreshWorkshopPhoto($data, 'hero', 'blocks/page_header');
+        }
+
+        return $data;
+    }
+
+    private function refreshWorkshopPhoto(array $data, string $previous, string $dir): array
+    {
+        $image = $data['image'] ?? '';
+        $name = $previous . '-workshop';
+        $legacyPrefix = "{$dir}/cybersecurity-for-business-{$previous}-2027.";
+        $newPrefix = "{$dir}/cybersecurity-for-business-{$name}-2027.";
+
+        if (blank($image) || str_starts_with($image, $legacyPrefix)
+            || (str_starts_with($image, $newPrefix) && Storage::disk('public')->missing($image))) {
+            $path = $this->photo($name, $dir);
+            if ($path) {
+                $data['image'] = $path;
+                if ($path !== $image) {
+                    $data['image_alt'] = $this->alt($name);
+                }
+            }
+        }
+
+        return $data;
     }
 
     private function reportVisibility(Event $event, Page $page): void
@@ -403,15 +461,15 @@ class CybersecurityForBusinessPageSeeder extends Seeder
 
         return [
             ['page_header', array_filter([
-                'kicker' => 'Cybersecurity for Business · 12–14 January 2027',
-                'title' => 'Cyber Threats Are Evolving. Is Your Organisation Keeping Up?',
-                'subtitle' => self::HERO_LEAD . ' ' . self::ATTENDANCE . "\n\nWhile businesses use AI to improve productivity and automate operations, cybercriminals can use the same technology to scale attacks and make fraudulent communications more convincing. From AI-enabled impersonation and payment fraud to ransomware and data breaches, organisations cannot afford to wait for an incident before strengthening their defences. Prepare your team for the threats of 2027 with Forward Edge Consulting Limited’s three-day corporate cybersecurity training.",
+                'kicker' => self::HERO_KICKER,
+                'title' => self::HERO_TITLE,
+                'subtitle' => self::HERO_INTRO,
                 'primary_text' => $cta['primary_text'],
                 'primary_link' => $cta['primary_link'],
                 'secondary_text' => $cta['secondary_text'],
                 'secondary_link' => $cta['secondary_link'],
-                'image' => $this->photo('hero', 'blocks/page_header'),
-                'image_alt' => $this->alt('hero') ?: null,
+                'image' => $this->photo('hero-workshop', 'blocks/page_header'),
+                'image_alt' => $this->alt('hero-workshop') ?: null,
             ])],
             ['event_facts', [
                 'title' => '12–14 January 2027',
@@ -440,7 +498,7 @@ class CybersecurityForBusinessPageSeeder extends Seeder
                     . '<p>This practical programme helps teams identify emerging risks, protect business information and systems, strengthen everyday decisions and prepare for incidents. Participants develop concrete improvement plans through case studies, demonstrations and exercises.</p>'
                     . '<h3>Who should attend</h3>'
                     . '<p>Business owners, executives, managers, HR, finance, operations, administration, IT, information security, risk, audit and compliance professionals. Suitable for SMEs and large organisations. No specialist cybersecurity background is required.</p>'),
-            ], $this->pic('overview', 'blocks/rich_text', 'right'))],
+            ], $this->pic('overview-workshop', 'blocks/rich_text', 'right'))],
             ['feature_grid', [
                 'title' => 'What participants will gain',
                 'tone' => 'white',

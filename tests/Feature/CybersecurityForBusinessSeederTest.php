@@ -67,7 +67,9 @@ class CybersecurityForBusinessSeederTest extends TestCase
             ->assertDontSee(route('events.register.submit', $event->slug));
         $event->update(['status' => 'published']);
         $this->get('/cybersecurity-for-business')->assertOk()
-            ->assertSee('Is Your Organisation Keeping Up?')
+            ->assertSee('<h1>Cybersecurity for Business</h1>', false)
+            ->assertSee('12–14 January 2027 · Lagos and online')
+            ->assertSee('Three days of practical training to help your team spot AI-enabled fraud')
             ->assertSee('Request Corporate Invoice')
             ->assertSee('id="register"', false)
             ->assertSee('id="corporate"', false)
@@ -84,22 +86,23 @@ class CybersecurityForBusinessSeederTest extends TestCase
         $this->assertSame(0, $page->blocks()->get()->filter(fn ($b) => !empty($b->data['image']))->count());
     }
 
-    public function test_a_supplied_photo_is_used_for_the_hero_and_the_event_with_separate_copies(): void
+    public function test_supplied_photos_are_used_in_the_page_and_event(): void
     {
         Storage::fake('public');
         $dir = $this->photoDir;
         file_put_contents($dir . '/hero.jpg', 'fake-jpg-bytes');
+        file_put_contents($dir . '/hero-workshop.jpg', 'hero-workshop-bytes');
         file_put_contents($dir . '/day2.png', 'fake-png-bytes');
         file_put_contents($dir . '/corporate.jpg', 'corporate-photo-bytes');
-        file_put_contents($dir . '/photos.json', json_encode(['hero' => 'Security professionals in a workshop', 'day2' => 'A server room']));
+        file_put_contents($dir . '/photos.json', json_encode(['hero-workshop' => 'Colleagues in a workshop', 'day2' => 'A server room']));
 
         $this->seed(CybersecurityForBusinessPageSeeder::class);
 
         $event = Event::where('slug', 'cybersecurity-for-business')->firstOrFail();
         $hero = Page::where('slug', 'cybersecurity-for-business')->firstOrFail()->blocks()->first()->data;
 
-        $this->assertSame('blocks/page_header/cybersecurity-for-business-hero-2027.jpg', $hero['image']);
-        $this->assertSame('Security professionals in a workshop', $hero['image_alt']);
+        $this->assertSame('blocks/page_header/cybersecurity-for-business-hero-workshop-2027.jpg', $hero['image']);
+        $this->assertSame('Colleagues in a workshop', $hero['image_alt']);
         $this->assertSame('events/thumbnails/cybersecurity-for-business-hero-2027.jpg', $event->thumbnail);
         Storage::disk('public')->assertExists($hero['image']);
         Storage::disk('public')->assertExists($event->thumbnail);
@@ -220,8 +223,8 @@ class CybersecurityForBusinessSeederTest extends TestCase
             $data = $block->data;
             unset($data['image']);
             if ($block->type === 'page_header') {
-                $this->assertGreaterThan(400, mb_strlen($data['subtitle']));
                 $data['title'] = 'Updated training headline';
+                $data['subtitle'] = str_repeat('Practical training for business teams. ', 15);
             }
 
             $this->putJson(route('pb.blocks.update', $block), [
@@ -229,7 +232,54 @@ class CybersecurityForBusinessSeederTest extends TestCase
             ])->assertOk()->assertJsonPath('block.id', $block->id);
         }
 
-        $this->get(route('pb.blocks.preview', [$page, 'pb_edit' => 1]))->assertOk()->assertSee('Updated training headline');
+        $this->get(route('pb.blocks.preview', [$page, 'pb_edit' => 1]))->assertOk()
+            ->assertSee('Updated training headline')
+            ->assertSee(trim(str_repeat('Practical training for business teams. ', 15)));
+    }
+
+    public function test_reseeding_refreshes_the_published_hero_and_overview_in_place(): void
+    {
+        $disk = Storage::fake('public');
+        $this->seed(CybersecurityForBusinessPageSeeder::class);
+        $page = Page::where('slug', 'cybersecurity-for-business')->firstOrFail();
+        $page->update(['status' => 'published']);
+        $hero = $page->blocks()->where('type', 'page_header')->sole();
+        $overview = $page->blocks()->where('type', 'rich_text')->get()->firstWhere('data.title', 'Programme overview');
+        $hero->update(['data' => [
+            'title' => 'Cyber Threats Are Evolving. Is Your Organisation Keeping Up?',
+            'kicker' => 'Cybersecurity for Business · 12–14 January 2027',
+            'subtitle' => "Building cyber-resilient organisations in the age of AI. Attend in person in Lagos or join online.\n\nWhile businesses use AI to improve productivity and automate operations, cybercriminals can use the same technology to scale attacks and make fraudulent communications more convincing. From AI-enabled impersonation and payment fraud to ransomware and data breaches, organisations cannot afford to wait for an incident before strengthening their defences. Prepare your team for the threats of 2027 with Forward Edge Consulting Limited’s three-day corporate cybersecurity training.",
+            'image' => 'blocks/page_header/cybersecurity-for-business-hero-2027.jpg',
+        ] + $hero->data]);
+        $overview->update(['data' => [
+            'image' => 'blocks/rich_text/cybersecurity-for-business-overview-2027.jpg',
+            'image_side' => 'left',
+            'body' => '<p>Edited programme overview.</p>',
+        ] + $overview->data]);
+        file_put_contents($this->photoDir . '/hero-workshop.jpg', 'hero-workshop-bytes');
+        file_put_contents($this->photoDir . '/overview-workshop.jpg', 'overview-workshop-bytes');
+        file_put_contents($this->photoDir . '/photos.json', json_encode(['hero-workshop' => 'Colleagues in a workshop']));
+
+        $this->seed(CybersecurityForBusinessPageSeeder::class);
+        $this->seed(CybersecurityForBusinessPageSeeder::class);
+
+        $hero->refresh();
+        $overview->refresh();
+        $this->assertSame('blocks/page_header/cybersecurity-for-business-hero-workshop-2027.jpg', $hero->data['image']);
+        $this->assertSame('Colleagues in a workshop', $hero->data['image_alt']);
+        $this->assertSame('blocks/rich_text/cybersecurity-for-business-overview-workshop-2027.jpg', $overview->data['image']);
+        $this->assertSame('left', $overview->data['image_side']);
+        $disk->assertExists([$hero->data['image'], $overview->data['image']]);
+        $this->get($page->url)->assertOk()
+            ->assertSeeInOrder(['12–14 January 2027 · Lagos and online', '<h1>Cybersecurity for Business</h1>', 'href="#register"', 'href="#corporate"'], false)
+            ->assertSee('Edited programme overview.')
+            ->assertDontSee('While businesses use AI to improve productivity');
+
+        $hero->update(['data' => ['subtitle' => 'Edited hero intro', 'image' => 'blocks/page_header/custom.jpg'] + $hero->data]);
+        $this->seed(CybersecurityForBusinessPageSeeder::class);
+
+        $this->assertSame('Edited hero intro', $hero->fresh()->data['subtitle']);
+        $this->assertSame('blocks/page_header/custom.jpg', $hero->fresh()->data['image']);
     }
 
     public function test_the_invoice_photo_is_backfilled_without_rebuilding_sections(): void
