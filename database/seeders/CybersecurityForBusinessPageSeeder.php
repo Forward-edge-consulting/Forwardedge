@@ -118,7 +118,7 @@ class CybersecurityForBusinessPageSeeder extends Seeder
                         $data['body'] = str_replace('Morning refreshment break included.', 'A morning break is also scheduled.', $data['body']);
                     }
                     if (($data['title'] ?? null) === 'Programme overview' || filled($data['image'] ?? null)) {
-                        $data = $this->refreshWorkshopPhoto($data, 'overview', 'blocks/rich_text');
+                        $data = $this->refreshPhoto($data, 'overview-workshop', 'blocks/rich_text', 'overview');
                     }
                     break;
                 case 'faq_list':
@@ -153,32 +153,26 @@ class CybersecurityForBusinessPageSeeder extends Seeder
             $data['subtitle'] = str_replace(self::LEGACY_HERO_LEAD . "\n\n", $legacyIntro . "\n\n", $subtitle);
         }
 
-        if (($data['title'] ?? null) === self::HERO_TITLE || filled($data['image'] ?? null)) {
-            $data = $this->refreshWorkshopPhoto($data, 'hero', 'blocks/page_header');
-        }
-
         $data['show_event_countdown'] ??= '1';
 
-        return $this->addHeroSlide($data);
+        return $this->heroPhotos($data);
     }
 
-    private function addHeroSlide(array $data): array
+    private function heroPhotos(array $data): array
     {
-        if (filled($data['image'] ?? null) && !array_key_exists('slide_image', $data)) {
-            $slide = $this->photo('hero', 'blocks/page_header/slides');
-            if ($slide) {
-                $data['slide_image'] = $slide;
-                $data['slide_image_alt'] = $this->alt('hero');
-            }
+        if (($data['title'] ?? null) === self::HERO_TITLE || filled($data['image'] ?? null)) {
+            $data = $this->refreshPhoto($data, 'hero', 'blocks/page_header', 'hero-workshop');
+        }
+        if (filled($data['image'] ?? null)) {
+            $data = $this->refreshPhoto($data, 'hero-workshop', 'blocks/page_header/slides', 'hero', 'slide_image');
         }
 
         return $data;
     }
 
-    private function refreshWorkshopPhoto(array $data, string $previous, string $dir): array
+    private function refreshPhoto(array $data, string $name, string $dir, string $previous, string $field = 'image'): array
     {
-        $image = $data['image'] ?? '';
-        $name = $previous . '-workshop';
+        $image = $data[$field] ?? '';
         $legacyPrefix = "{$dir}/cybersecurity-for-business-{$previous}-2027.";
         $newPrefix = "{$dir}/cybersecurity-for-business-{$name}-2027.";
 
@@ -186,9 +180,10 @@ class CybersecurityForBusinessPageSeeder extends Seeder
             || (str_starts_with($image, $newPrefix) && Storage::disk('public')->missing($image))) {
             $path = $this->photo($name, $dir);
             if ($path) {
-                $data['image'] = $path;
-                if ($path !== $image) {
-                    $data['image_alt'] = $this->alt($name);
+                $altField = $field . '_alt';
+                $data[$field] = $path;
+                if ($path !== $image || blank($data[$altField] ?? null)) {
+                    $data[$altField] = $this->alt($name);
                 }
             }
         }
@@ -475,7 +470,7 @@ class CybersecurityForBusinessPageSeeder extends Seeder
         ] + $this->corporateLink(self::CORPORATE_ANCHOR);
 
         return [
-            ['page_header', $this->addHeroSlide(array_filter([
+            ['page_header', $this->heroPhotos([
                 'kicker' => self::HERO_KICKER,
                 'title' => self::HERO_TITLE,
                 'subtitle' => self::HERO_INTRO,
@@ -484,9 +479,7 @@ class CybersecurityForBusinessPageSeeder extends Seeder
                 'secondary_text' => $cta['secondary_text'],
                 'secondary_link' => $cta['secondary_link'],
                 'show_event_countdown' => '1',
-                'image' => $this->photo('hero-workshop', 'blocks/page_header'),
-                'image_alt' => $this->alt('hero-workshop') ?: null,
-            ]))],
+            ])],
             ['event_facts', [
                 'title' => '12–14 January 2027',
                 'note' => 'Daily, 10 am–4 pm. ' . self::FORMAT_NOTE . ' ₦75,000 per participant for all three days.',

@@ -105,16 +105,17 @@ class CybersecurityForBusinessSeederTest extends TestCase
         file_put_contents($dir . '/hero-workshop.jpg', 'hero-workshop-bytes');
         file_put_contents($dir . '/day2.png', 'fake-png-bytes');
         file_put_contents($dir . '/corporate.jpg', 'corporate-photo-bytes');
-        file_put_contents($dir . '/photos.json', json_encode(['hero-workshop' => 'Colleagues in a workshop', 'day2' => 'A server room']));
+        file_put_contents($dir . '/photos.json', json_encode(['hero' => 'Trainer speaking to a group', 'hero-workshop' => 'Colleagues in a workshop', 'day2' => 'A server room']));
 
         $this->seed(CybersecurityForBusinessPageSeeder::class);
 
         $event = Event::where('slug', 'cybersecurity-for-business')->firstOrFail();
         $hero = Page::where('slug', 'cybersecurity-for-business')->firstOrFail()->blocks()->first()->data;
 
-        $this->assertSame('blocks/page_header/cybersecurity-for-business-hero-workshop-2027.jpg', $hero['image']);
-        $this->assertSame('blocks/page_header/slides/cybersecurity-for-business-hero-2027.jpg', $hero['slide_image']);
-        $this->assertSame('Colleagues in a workshop', $hero['image_alt']);
+        $this->assertSame('blocks/page_header/cybersecurity-for-business-hero-2027.jpg', $hero['image']);
+        $this->assertSame('blocks/page_header/slides/cybersecurity-for-business-hero-workshop-2027.jpg', $hero['slide_image']);
+        $this->assertSame('Trainer speaking to a group', $hero['image_alt']);
+        $this->assertSame('Colleagues in a workshop', $hero['slide_image_alt']);
         $this->assertSame('events/thumbnails/cybersecurity-for-business-hero-2027.jpg', $event->thumbnail);
         Storage::disk('public')->assertExists($hero['image']);
         Storage::disk('public')->assertExists($hero['slide_image']);
@@ -262,7 +263,10 @@ class CybersecurityForBusinessSeederTest extends TestCase
             'title' => 'Cyber Threats Are Evolving. Is Your Organisation Keeping Up?',
             'kicker' => 'Cybersecurity for Business · 12–14 January 2027',
             'subtitle' => "Building cyber-resilient organisations in the age of AI. Attend in person in Lagos or join online.\n\nWhile businesses use AI to improve productivity and automate operations, cybercriminals can use the same technology to scale attacks and make fraudulent communications more convincing. From AI-enabled impersonation and payment fraud to ransomware and data breaches, organisations cannot afford to wait for an incident before strengthening their defences. Prepare your team for the threats of 2027 with Forward Edge Consulting Limited’s three-day corporate cybersecurity training.",
-            'image' => 'blocks/page_header/cybersecurity-for-business-hero-2027.jpg',
+            'image' => 'blocks/page_header/cybersecurity-for-business-hero-workshop-2027.jpg',
+            'image_alt' => 'Colleagues in a workshop',
+            'slide_image' => 'blocks/page_header/slides/cybersecurity-for-business-hero-2027.jpg',
+            'slide_image_alt' => 'Trainer speaking to a group',
         ] + $hero->data]);
         $overview->update(['data' => [
             'image' => 'blocks/rich_text/cybersecurity-for-business-overview-2027.jpg',
@@ -272,23 +276,25 @@ class CybersecurityForBusinessSeederTest extends TestCase
         file_put_contents($this->photoDir . '/hero.jpg', 'original-hero-bytes');
         file_put_contents($this->photoDir . '/hero-workshop.jpg', 'hero-workshop-bytes');
         file_put_contents($this->photoDir . '/overview-workshop.jpg', 'overview-workshop-bytes');
-        file_put_contents($this->photoDir . '/photos.json', json_encode(['hero-workshop' => 'Colleagues in a workshop']));
+        file_put_contents($this->photoDir . '/photos.json', json_encode(['hero' => 'Trainer speaking to a group', 'hero-workshop' => 'Colleagues in a workshop']));
 
         $this->seed(CybersecurityForBusinessPageSeeder::class);
         $this->seed(CybersecurityForBusinessPageSeeder::class);
 
         $hero->refresh();
         $overview->refresh();
-        $this->assertSame('blocks/page_header/cybersecurity-for-business-hero-workshop-2027.jpg', $hero->data['image']);
-        $this->assertSame('Colleagues in a workshop', $hero->data['image_alt']);
+        $this->assertSame('blocks/page_header/cybersecurity-for-business-hero-2027.jpg', $hero->data['image']);
+        $this->assertSame('Trainer speaking to a group', $hero->data['image_alt']);
+        $this->assertSame('Colleagues in a workshop', $hero->data['slide_image_alt']);
         $this->assertSame('1', $hero->data['show_event_countdown']);
         $this->assertSame('blocks/rich_text/cybersecurity-for-business-overview-workshop-2027.jpg', $overview->data['image']);
         $this->assertSame('left', $overview->data['image_side']);
         $disk->assertExists([$hero->data['image'], $overview->data['image']]);
-        $this->assertSame('original-hero-bytes', $disk->get($hero->data['slide_image']));
+        $this->assertSame('original-hero-bytes', $disk->get($hero->data['image']));
+        $this->assertSame('hero-workshop-bytes', $disk->get($hero->data['slide_image']));
         $this->get($page->url)->assertOk()
             ->assertSee('has-mobile-slideshow')
-            ->assertSee($hero->data['slide_image'], false)
+            ->assertSeeInOrder([$hero->data['image'], $hero->data['slide_image']], false)
             ->assertSeeInOrder(['12–14 January 2027 · Lagos and online', '<h1>Cybersecurity for Business</h1>', 'href="#register"', 'href="#corporate"'], false)
             ->assertSee('Edited programme overview.')
             ->assertDontSee('While businesses use AI to improve productivity');
