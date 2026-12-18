@@ -1,7 +1,8 @@
 /* Page-builder sections: header, rich text, stats, form, events list, event facts, CTA band */
 .fe-page-builder { overflow-wrap: anywhere; }
 .fe-page-builder :where(.row > *, .swiper, .project-text > *) { min-width: 0; }
-.fe-page-builder .wow { visibility: visible; animation: none; }
+.fe-page-builder .wow,
+body[data-page-builder] .wow { visibility: visible; animation: none; } /* the footer sits outside .fe-page-builder, and WOW is not loaded on builder pages */
 .fe-page-builder .h7-hero-banner img { width: min(44vw, 651px); height: auto; max-width: 100%; }
 .fe-page-builder .swiper:not(.swiper-initialized) { overflow-x: auto; scroll-snap-type: x mandatory; }
 .fe-page-builder .swiper:not(.swiper-initialized) .swiper-slide { flex: 0 0 min(100%, 22rem); scroll-snap-align: start; }

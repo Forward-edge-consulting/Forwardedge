@@ -1,6 +1,6 @@
 Photos for the Cybersecurity for Business page. The seeder reads these files by name:
 
-  hero-workshop.jpg      second hero slide on mobile
+  hero-lagos-workshop.jpg second hero slide on mobile
   overview-workshop.jpg  beside the programme overview
   hero.jpg               main hero photo, event picture and confirmation email picture
   day1.jpg, day2.jpg, day3.jpg   beside each day of the agenda
@@ -14,5 +14,5 @@ Photos for the Cybersecurity for Business page. The seeder reads these files by 
 Use real photographs you hold the licence for. Do not reuse images already on the site.
 
 Source: all from Pexels (free to use, no attribution required). Pexels photo ids:
-hero-workshop 8070723 (Edmond Dantès), overview-workshop 9301295 (Mikhail Nilov)
+hero-lagos-workshop 30689320 (Ninthgrid), overview-workshop 9301295 (Mikhail Nilov)
 hero 8761329, previous overview 1181361, day1 5792860, day2 1181336, day3 12903122, band 1181427, register 30690402, corporate 6077778 (KATRIN BOLOVTSOVA), closing 1181354

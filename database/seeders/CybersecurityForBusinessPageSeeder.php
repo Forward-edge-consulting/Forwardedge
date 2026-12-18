@@ -164,19 +164,19 @@ class CybersecurityForBusinessPageSeeder extends Seeder
             $data = $this->refreshPhoto($data, 'hero', 'blocks/page_header', 'hero-workshop');
         }
         if (filled($data['image'] ?? null)) {
-            $data = $this->refreshPhoto($data, 'hero-workshop', 'blocks/page_header/slides', 'hero', 'slide_image');
+            $data = $this->refreshPhoto($data, 'hero-lagos-workshop', 'blocks/page_header/slides', ['hero', 'hero-workshop'], 'slide_image');
         }
 
         return $data;
     }
 
-    private function refreshPhoto(array $data, string $name, string $dir, string $previous, string $field = 'image'): array
+    private function refreshPhoto(array $data, string $name, string $dir, string|array $previous, string $field = 'image'): array
     {
         $image = $data[$field] ?? '';
-        $legacyPrefix = "{$dir}/cybersecurity-for-business-{$previous}-2027.";
+        $legacyPrefixes = array_map(fn ($old) => "{$dir}/cybersecurity-for-business-{$old}-2027.", (array) $previous);
         $newPrefix = "{$dir}/cybersecurity-for-business-{$name}-2027.";
 
-        if (blank($image) || str_starts_with($image, $legacyPrefix)
+        if (blank($image) || Str::startsWith($image, $legacyPrefixes)
             || (str_starts_with($image, $newPrefix) && Storage::disk('public')->missing($image))) {
             $path = $this->photo($name, $dir);
             if ($path) {
