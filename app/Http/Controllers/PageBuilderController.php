@@ -813,6 +813,7 @@ class PageBuilderController extends Controller
         // Array-based file blocks
         $arrayFileBlocks = [
             'about'      => ['cards' => ['image' => 'blocks/about/cards'], 'tiles' => ['bg' => 'blocks/about/tiles']],
+            'feature_grid' => ['items' => ['image' => 'blocks/feature_grid']],
             'sections'   => ['items' => ['image' => 'blocks/sections']],
             'sections2'  => ['items' => ['image' => 'blocks/sections2']],
             'overview2'  => ['items' => ['image' => 'blocks/program_includes']],

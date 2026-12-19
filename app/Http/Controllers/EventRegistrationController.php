@@ -136,7 +136,7 @@ class EventRegistrationController extends Controller
         abort_unless($order, 404);
 
         if ($order->status === EventOrder::PENDING && ($tx = $paystack->verify($order->reference))) {
-            $payments->settle($order, $tx);
+            $payments->settle($order, $tx, true);
             $order->refresh();
         }
 
@@ -166,7 +166,8 @@ class EventRegistrationController extends Controller
 
         if ($event === 'charge.success') {
             $payments->settle($order, $data);
-            if ($order->isPaid() && !$payments->confirmationsSent($order)) {
+            // A paid order is acknowledged even when email is down; the payment is what Paystack needs to know we have.
+            if (!$order->isPaid() && $order->status === EventOrder::PENDING) {
                 return response('', 503);
             }
         } elseif ($event === 'refund.processed') {

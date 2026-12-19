@@ -11,7 +11,7 @@
         const STORAGE_ROOT = @json(rtrim(asset('storage'), '/'));
 
         /* ====== BLOCK TYPE METADATA (icons + colors for cards & picker) ====== */
-        const NEW_TYPES = ['page_header', 'rich_text', 'stats', 'form', 'events_grid', 'event_facts', 'event_registration', 'cta_band', 'faq_list', 'feature_grid', 'steps', 'quote_list', 'contact_info'];
+        const NEW_TYPES = ['page_header', 'rich_text', 'stats', 'form', 'events_grid', 'event_facts', 'event_registration', 'price_card', 'resource_cards', 'cta_band', 'faq_list', 'feature_grid', 'steps', 'quote_list', 'contact_info'];
         const BLOCK_TYPE_META = {
             page_header:      { icon: 'bi-layout-text-sidebar',         color: '#5f7174', label: 'Page header' },
             rich_text:        { icon: 'bi-text-paragraph',              color: '#5f7174', label: 'Text' },
@@ -20,6 +20,8 @@
             events_grid:      { icon: 'bi-calendar-event',              color: '#5f7174', label: 'Events list' },
             event_facts:      { icon: 'bi-geo-alt',                     color: '#5f7174', label: 'Event details' },
             event_registration: { icon: 'bi-bank',                     color: '#5f7174', label: 'Event registration (pay)' },
+            price_card:       { icon: 'bi-cash-coin',                  color: '#5f7174', label: 'Price and venue card' },
+            resource_cards:   { icon: 'bi-file-earmark-text',           color: '#5f7174', label: 'Takeaway documents' },
             cta_band:         { icon: 'bi-megaphone',                   color: '#5f7174', label: 'Call to action band' },
             faq_list:         { icon: 'bi-patch-question',              color: '#5f7174', label: 'Questions (FAQ)' },
             feature_grid:     { icon: 'bi-grid-3x2-gap',                color: '#5f7174', label: 'Feature cards' },
@@ -54,6 +56,8 @@
             events_grid:      'A list of your events. Choose upcoming or past, and filter by type.',
             event_facts:      'Date, place and type of the event this page is linked to.',
             event_registration: 'Sign-up form that takes the event fee by bank transfer (Paystack).',
+            price_card:       'The fee, dates and venue beside a price card with what is included and the sign-up buttons.',
+            resource_cards:   'Cards showing what participants take home, each with a small document picture, plus a box for extras.',
             cta_band:         'A bold closing band with a headline and one or two buttons.',
             faq_list:         'Common questions that open and close, in the same style as the rest of the page.',
             feature_grid:     'A grid of cards for services, benefits or what is included. Each can link somewhere.',
@@ -938,6 +942,10 @@
   </div>
   ${linkControl('data[link]', 'CTA Link', 'col-md-7')}
   <div class="col-12"><div class="section-divider"><span class="section-divider-label">Cards</span></div></div>
+  <div class="col-md-6"><label class="form-label small-label">Button text (optional)</label><input class="form-control" name="data[button_text]" maxlength="60"></div>
+  ${linkControl('data[button_link]', 'Button link', 'col-md-6')}
+  <div class="col-md-6"><label class="form-label small-label">Second button text (optional)</label><input class="form-control" name="data[secondary_text]" maxlength="60"></div>
+  ${linkControl('data[secondary_link]', 'Second button link', 'col-md-6')}
   <div class="col-12 d-flex justify-content-between">
     <label class="form-label small-label mb-0">Cards</label>
     <button type="button" class="btn btn-outline-secondary btn-sm" data-repeater-add="items">Add Card</button>
@@ -1012,6 +1020,8 @@
                 </select>
               </div>
               <div class="col-12"><label class="form-label small-label">Text</label><textarea class="form-control" rows="2" name="data[items][__INDEX__][text]" maxlength="400"></textarea></div>
+              <div class="col-md-6"><label class="form-label small-label">Photo (optional)</label><input class="form-control" type="file" name="items[__INDEX__][image]" accept=".webp,.jpg,.jpeg,.png" data-file-key="items___INDEX___image"><div class="mt-2"><img data-preview-key="items___INDEX___image" style="max-width:100%;height:auto;display:none"></div></div>
+              <div class="col-md-6"><label class="form-label small-label">Photo description</label><input class="form-control" name="data[items][__INDEX__][image_alt]" maxlength="160"></div>
               <div class="col-md-6"><label class="form-label small-label">Link text (optional)</label><input class="form-control" name="data[items][__INDEX__][link_text]" maxlength="60"></div>
               <div class="col-md-6"><label class="form-label small-label">Link (optional)</label><input class="form-control" name="data[items][__INDEX__][link]" placeholder="/consultancy"></div>
             </div>
@@ -1021,6 +1031,100 @@
       </template>
     </div>
   </div>
+</div>`);
+
+                case 'price_card':
+                    return html(`
+<div class="row g-3">
+  <div class="col-md-6"><label class="form-label small-label">Small label (optional)</label><input class="form-control" name="data[eyebrow]" maxlength="80"></div>
+  <div class="col-md-6"><label class="form-label small-label">Background</label>
+    <select class="form-select" name="data[tone]"><option value="navy">Navy</option><option value="tint">Pale blue</option><option value="white">White</option></select></div>
+  <div class="col-12"><label class="form-label small-label">Heading*</label><input class="form-control" name="data[title]" required maxlength="200"></div>
+  <div class="col-12"><label class="form-label small-label">Intro (optional)</label><textarea class="form-control" rows="2" name="data[subtitle]" maxlength="400"></textarea></div>
+  <div class="col-12 d-flex justify-content-between">
+    <label class="form-label small-label mb-0">Date and detail tiles</label>
+    <button class="btn btn-outline-secondary btn-sm" type="button" data-repeater-add="tiles">Add tile</button>
+  </div>
+  <div class="col-12">
+    <div class="repeater" data-repeater data-name="tiles" data-max="6">
+      <template data-repeater-template>
+        <div class="repeater-item border rounded-12 p-3 mb-3" data-repeater-item draggable="true">
+          <div class="d-flex gap-3 align-items-start">
+            <span class="drag-handle"><i class="bi bi-grip-vertical" aria-hidden="true"></i></span>
+            <div class="row g-2 flex-grow-1">
+              <div class="col-md-6"><label class="form-label small-label">Big text*</label><input class="form-control" name="data[tiles][__INDEX__][title]" required maxlength="60" placeholder="12–14 Jan 2027"></div>
+              <div class="col-md-6"><label class="form-label small-label">Small text</label><input class="form-control" name="data[tiles][__INDEX__][text]" maxlength="120" placeholder="Tuesday–Thursday"></div>
+            </div>
+            <button class="btn btn-outline-danger btn-sm" type="button" data-repeater-remove>Remove</button>
+          </div>
+        </div>
+      </template>
+    </div>
+  </div>
+  <div class="col-md-4"><label class="form-label small-label">Venue heading</label><input class="form-control" name="data[venue_title]" maxlength="60" placeholder="Physical venue"></div>
+  <div class="col-md-8"><label class="form-label small-label">Venue address</label><input class="form-control" name="data[venue_text]" maxlength="300"></div>
+  <div class="col-12"><hr class="my-1"><strong>Price card</strong></div>
+  <div class="col-md-4"><label class="form-label small-label">Card label</label><input class="form-control" name="data[card_label]" maxlength="60" placeholder="All three days"></div>
+  <div class="col-md-4"><label class="form-label small-label">Price*</label><input class="form-control" name="data[price]" required maxlength="30" placeholder="₦50,000"></div>
+  <div class="col-md-4"><label class="form-label small-label">Under the price</label><input class="form-control" name="data[price_note]" maxlength="60" placeholder="per participant"></div>
+  <div class="col-12 d-flex justify-content-between">
+    <label class="form-label small-label mb-0">What is included (ticked list)</label>
+    <button class="btn btn-outline-secondary btn-sm" type="button" data-repeater-add="points">Add line</button>
+  </div>
+  <div class="col-12">
+    <div class="repeater" data-repeater data-name="points" data-max="10">
+      <template data-repeater-template>
+        <div class="repeater-item border rounded-12 p-3 mb-3" data-repeater-item draggable="true">
+          <div class="d-flex gap-3 align-items-start">
+            <span class="drag-handle"><i class="bi bi-grip-vertical" aria-hidden="true"></i></span>
+            <div class="flex-grow-1"><input class="form-control" name="data[points][__INDEX__][text]" required maxlength="160" placeholder="Certificate of Completion"></div>
+            <button class="btn btn-outline-danger btn-sm" type="button" data-repeater-remove>Remove</button>
+          </div>
+        </div>
+      </template>
+    </div>
+  </div>
+  <div class="col-md-6"><label class="form-label small-label">Main button text</label><input class="form-control" name="data[primary_text]" maxlength="60"></div>
+  ${linkControl('data[primary_link]', 'Main button link', 'col-md-6')}
+  <div class="col-md-6"><label class="form-label small-label">Second button text</label><input class="form-control" name="data[secondary_text]" maxlength="60"></div>
+  ${linkControl('data[secondary_link]', 'Second button link', 'col-md-6')}
+</div>`);
+
+                case 'resource_cards':
+                    return html(`
+<div class="row g-3">
+  <div class="col-md-6"><label class="form-label small-label">Small label (optional)</label><input class="form-control" name="data[eyebrow]" maxlength="80"></div>
+  <div class="col-md-6"><label class="form-label small-label">Background</label>
+    <select class="form-select" name="data[tone]"><option value="tint">Pale blue</option><option value="white">White</option><option value="navy">Navy</option></select></div>
+  <div class="col-12"><label class="form-label small-label">Heading*</label><input class="form-control" name="data[title]" required maxlength="200"></div>
+  <div class="col-12"><label class="form-label small-label">Intro (optional)</label><textarea class="form-control" rows="2" name="data[subtitle]" maxlength="400"></textarea></div>
+  <div class="col-12 d-flex justify-content-between">
+    <label class="form-label small-label mb-0">Documents</label>
+    <button class="btn btn-outline-secondary btn-sm" type="button" data-repeater-add="items">Add document</button>
+  </div>
+  <div class="col-12">
+    <div class="repeater" data-repeater data-name="items" data-max="6">
+      <template data-repeater-template>
+        <div class="repeater-item border rounded-12 p-3 mb-3" data-repeater-item draggable="true">
+          <div class="d-flex gap-3 align-items-start">
+            <span class="drag-handle"><i class="bi bi-grip-vertical" aria-hidden="true"></i></span>
+            <div class="row g-2 flex-grow-1">
+              <div class="col-md-6"><label class="form-label small-label">Title*</label><input class="form-control" name="data[items][__INDEX__][title]" required maxlength="100"></div>
+              <div class="col-md-6"><label class="form-label small-label">Picture style</label>
+                <select class="form-select" name="data[items][__INDEX__][style]"><option value="register">Table (register)</option><option value="checklist">Checklist</option><option value="plan">Plan (30/60/90)</option></select></div>
+              <div class="col-12"><label class="form-label small-label">Text</label><textarea class="form-control" rows="2" name="data[items][__INDEX__][text]" maxlength="300"></textarea></div>
+              <div class="col-12"><label class="form-label small-label">Words on the document picture</label><input class="form-control" name="data[items][__INDEX__][doc_title]" maxlength="60" placeholder="CYBERSECURITY RISK REGISTER"></div>
+            </div>
+            <button class="btn btn-outline-danger btn-sm" type="button" data-repeater-remove>Remove</button>
+          </div>
+        </div>
+      </template>
+    </div>
+  </div>
+  <div class="col-12"><label class="form-label small-label">Extras box heading (optional)</label><input class="form-control" name="data[note_title]" maxlength="200"></div>
+  <div class="col-12"><label class="form-label small-label">Extras box text</label><textarea class="form-control" rows="2" name="data[note_text]" maxlength="400"></textarea></div>
+  <div class="col-md-6"><label class="form-label small-label">Button text (optional)</label><input class="form-control" name="data[button_text]" maxlength="60"></div>
+  ${linkControl('data[button_link]', 'Button link', 'col-md-6')}
 </div>`);
 
                 case 'steps':
@@ -1158,6 +1262,7 @@
                     return html(`
 <div class="row g-3">
   <div class="col-md-6"><label class="form-label small-label">Heading (optional)</label><input class="form-control" name="data[title]" maxlength="180"></div>
+  <div class="col-md-6"><label class="form-label small-label">Jump-link name (optional, lowercase, for #links)</label><input class="form-control" name="data[anchor]" maxlength="40" pattern="[a-z][a-z0-9\-]*"></div>
   <div class="col-md-3"><label class="form-label small-label">Width</label>
     <select class="form-select" name="data[width]"><option value="narrow">Narrow, easy to read</option><option value="wide">Wide</option></select></div>
   <div class="col-md-3"><label class="form-label small-label">Background</label>
@@ -1167,6 +1272,10 @@
     <input class="form-control" type="file" name="image" accept=".webp,.jpg,.jpeg,.png" data-file-key="image">
     <div class="mt-2"><img data-preview-key="image" style="max-width:100%;height:auto;display:none"></div>
   </div>
+  <div class="col-md-6"><label class="form-label small-label">Button text (optional)</label><input class="form-control" name="data[button_text]" maxlength="60"></div>
+  ${linkControl('data[button_link]', 'Button link', 'col-md-6')}
+  <div class="col-md-6"><label class="form-label small-label">Second button text (optional)</label><input class="form-control" name="data[secondary_text]" maxlength="60"></div>
+  ${linkControl('data[secondary_link]', 'Second button link', 'col-md-6')}
   <div class="col-md-4"><label class="form-label small-label">Picture description (for screen readers)</label><input class="form-control" name="data[image_alt]" maxlength="160"></div>
   <div class="col-md-2"><label class="form-label small-label">Picture side</label>
     <select class="form-select" name="data[image_side]"><option value="right">Right</option><option value="left">Left</option></select></div>

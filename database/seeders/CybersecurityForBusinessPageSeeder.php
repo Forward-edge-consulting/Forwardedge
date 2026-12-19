@@ -38,19 +38,25 @@ class CybersecurityForBusinessPageSeeder extends Seeder
 
     private const CORPORATE_PHOTO_DIR = 'blocks/form';
 
-    private const CORPORATE_INTRO = 'Request an invoice for your organisation or register a team. The three-day programme costs ₦75,000 per participant. We’ll confirm your seats once payment is received.';
+    private const CORPORATE_INTRO = 'Request an invoice for your organisation or register a team. The three-day programme costs ₦50,000 per participant. We’ll confirm your seats once payment is received.';
+
+    private const LEGACY_CORPORATE_INTRO = 'Request an invoice for your organisation or register a team. The three-day programme costs ₦75,000 per participant. We’ll confirm your seats once payment is received.';
+
+    private const FEE = 50000;
+
+    private const LEGACY_LOCATION = 'Iwaya Road, 58 Iwaya Rd, Yaba, Lagos State or online';
 
     private const EVENT_DESCRIPTION = 'Three days of practical, instructor-led cybersecurity training for business teams, covering AI-enabled fraud, protecting accounts and information, human risk and incident response.';
 
-    private const ATTENDANCE = 'Attend in person in Lagos or join online.';
+    private const ATTENDANCE = 'Attend physically in Lagos or virtually on Zoom.';
 
-    private const LOCATION = 'Iwaya Road, 58 Iwaya Rd, Yaba, Lagos State or online';
+    private const LOCATION = 'Forward Edge Consulting Ltd., 58 Iwaya Road, Onike, Yaba, Lagos 100213, or live on Zoom';
 
     private const HERO_TITLE = 'Cybersecurity for Business';
 
-    private const HERO_KICKER = '12–14 January 2027 · Lagos and online';
+    private const HERO_KICKER = 'Forward Edge Consulting · 3-day corporate workshop';
 
-    private const HERO_INTRO = 'Three days of practical training to help your team spot AI-enabled fraud, protect sensitive information, and respond to incidents.';
+    private const HERO_INTRO = "Build a cyber-resilient organization in the age of AI.\n\nEquip your people to recognize modern threats, prevent avoidable losses and respond confidently when incidents occur. No specialist cybersecurity background required.";
 
     private const LEGACY_HERO_TITLE = 'Cyber Threats Are Evolving. Is Your Organisation Keeping Up?';
 
@@ -145,7 +151,7 @@ class CybersecurityForBusinessPageSeeder extends Seeder
             $data['title'] = self::HERO_TITLE;
         }
         $legacyBody = "\n\n" . self::LEGACY_HERO_BODY;
-        $legacyIntro = self::LEGACY_HERO_LEAD . ' ' . self::ATTENDANCE;
+        $legacyIntro = self::LEGACY_HERO_LEAD . ' Attend in person in Lagos or join online.';
         $subtitle = $data['subtitle'] ?? null;
         if (in_array($subtitle, [self::LEGACY_HERO_LEAD . $legacyBody, $legacyIntro . $legacyBody], true)) {
             $data['subtitle'] = self::HERO_INTRO;
@@ -216,6 +222,9 @@ class CybersecurityForBusinessPageSeeder extends Seeder
 
         $data = $invoice->data;
         $data += ['anchor' => self::CORPORATE_ANCHOR];
+        if (($data['intro'] ?? null) === self::LEGACY_CORPORATE_INTRO) {
+            $data['intro'] = self::CORPORATE_INTRO;
+        }
         if (($data['intro'] ?? null) === 'For several participants or an organisation that needs an invoice. The fee is ₦75,000 per participant, so the total is ₦75,000 multiplied by the number of people.') {
             $data['intro'] = self::CORPORATE_INTRO;
         }
@@ -273,12 +282,12 @@ class CybersecurityForBusinessPageSeeder extends Seeder
                 ['value' => '3 days', 'label' => 'Practical sessions'],
                 ['value' => '10am to 4pm', 'label' => 'Daily'],
                 ['value' => 'Hybrid', 'label' => 'Instructor-led'],
-                ['value' => '₦75,000', 'label' => 'Per participant'],
+                ['value' => '₦' . number_format(self::FEE), 'label' => 'Per participant'],
             ],
             'cta_type' => 'register',
             'cta_label' => 'Register for Training',
             'cta_form_id' => $individual->id,
-            'price' => 75000,
+            'price' => self::FEE,
             'organizer_name' => 'Forward Edge Consulting Limited',
             'organizer_email' => config('contact.email'),
             'meta_description' => 'Three-day hybrid corporate cybersecurity training, 12-14 January 2027. Practical, instructor-led and built for business teams.',
@@ -287,8 +296,12 @@ class CybersecurityForBusinessPageSeeder extends Seeder
 
     private function updateEventAttendance(Event $event): void
     {
-        if (in_array($event->location, ['Lagos, Nigeria', 'Lagos, Nigeria or online'], true)) {
+        if (in_array($event->location, ['Lagos, Nigeria', 'Lagos, Nigeria or online', self::LEGACY_LOCATION], true)) {
             $event->location = self::LOCATION;
+        }
+        if ((float) $event->price === 75000.0) {
+            // The V2 brief sets the fee at ₦50,000. Seats already paid keep the amount they were charged.
+            $event->price = self::FEE;
         }
         if ($event->venue === 'Forward Edge Consulting Limited office') {
             $event->venue = null;
@@ -302,6 +315,9 @@ class CybersecurityForBusinessPageSeeder extends Seeder
 
         $highlights = $event->highlights ?? [];
         foreach ($highlights as $index => $highlight) {
+            if (($highlight['value'] ?? null) === '₦75,000') {
+                $highlights[$index]['value'] = '₦' . number_format(self::FEE);
+            }
             if (($highlight['value'] ?? null) === 'In person') {
                 $highlights[$index]['value'] = 'Hybrid';
             }
@@ -432,7 +448,7 @@ class CybersecurityForBusinessPageSeeder extends Seeder
                 ['key' => 'billing', 'label' => 'Billing details, if required', 'type' => 'textarea', 'required' => false],
             ],
             'settings' => array_merge(Form::defaultSettings(), [
-                'submit_label' => 'Request Corporate Invoice',
+                'submit_label' => 'Request corporate invoice',
                 'success_message' => 'Thank you. We have your request and will send an invoice after reviewing your details. We will confirm your seats once payment is received.',
                 'consent_required' => true,
                 'consent_text' => 'I agree that Forward Edge may use these details to prepare an invoice and confirm seats, and I accept the Privacy Policy.',
@@ -459,113 +475,177 @@ class CybersecurityForBusinessPageSeeder extends Seeder
 
     private function corporateLink(string $anchor): array
     {
-        return ['secondary_text' => 'Request Corporate Invoice', 'secondary_link' => '#' . $anchor];
+        return ['secondary_text' => 'Request corporate invoice', 'secondary_link' => '#' . $anchor];
     }
 
     private function sections(Form $corporate): array
     {
-        $cta = [
-            'primary_text' => 'Register for Training',
-            'primary_link' => '#register',
-        ] + $this->corporateLink(self::CORPORATE_ANCHOR);
+        $register = ['primary_text' => 'Register for training →', 'primary_link' => '#register'];
+        $invoice = ['secondary_text' => 'Request corporate invoice', 'secondary_link' => '#' . self::CORPORATE_ANCHOR];
+        $phone = (string) config('contact.phone');
 
         return [
             ['page_header', $this->heroPhotos([
                 'kicker' => self::HERO_KICKER,
                 'title' => self::HERO_TITLE,
                 'subtitle' => self::HERO_INTRO,
-                'primary_text' => $cta['primary_text'],
-                'primary_link' => $cta['primary_link'],
-                'secondary_text' => $cta['secondary_text'],
-                'secondary_link' => $cta['secondary_link'],
                 'show_event_countdown' => '1',
-            ])],
+            ] + $register + $invoice)],
             ['event_facts', [
                 'title' => '12–14 January 2027',
-                'note' => 'Daily, 10 am–4 pm. ' . self::FORMAT_NOTE . ' ₦75,000 per participant for all three days.',
-                'button_text' => 'Register for Training',
+                'note' => 'Daily, 10 AM–4 PM WAT. Physical in Yaba, Lagos or live on Zoom. ₦50,000 per participant for all three days. Limited places: applications close Monday 4 January 2027.',
+                'button_text' => 'Register for training →',
                 'button_link' => '#register',
             ]],
             ['feature_grid', [
-                'title' => 'How prepared is your organisation for 2027?',
-                'subtitle' => 'Do not wait for an incident to discover where your organisation is exposed.',
+                'title' => 'Learn with a team that has done this before.',
+                'subtitle' => 'Forward Edge Consulting Ltd. delivers cybersecurity consulting and practical professional capacity building across public and private sector organizations. Hundreds trained over several years.',
                 'tone' => 'white',
                 'columns' => '3',
+                'button_text' => 'Join the January workshop →',
+                'button_link' => '#register',
                 'items' => [
-                    ['icon' => 'bi-mic', 'title' => 'Voice impersonation', 'text' => 'Would your finance team recognise a convincing voice impersonation of your CEO or supplier?'],
-                    ['icon' => 'bi-robot', 'title' => 'AI tools and secrets', 'text' => 'Can employees use AI tools without exposing confidential information?'],
-                    ['icon' => 'bi-hdd-network', 'title' => 'Keeping the business running', 'text' => 'Could your business continue operating if critical systems became inaccessible?'],
-                    ['icon' => 'bi-people', 'title' => 'The human side of risk', 'text' => 'Can management identify and reduce human cyber risks beyond annual awareness training?'],
-                    ['icon' => 'bi-exclamation-triangle', 'title' => 'When something goes wrong', 'text' => 'Would employees know what to do if they discovered a security incident?'],
+                    $this->card('card-international', 'International workshops', 'Professional capacity building beyond Nigeria.'),
+                    $this->card('card-bootcamp', 'Local cybersecurity bootcamps', 'Hands-on skills development and professional training.'),
+                    $this->card('card-training', 'Professional training', 'Practical learning with real workplace relevance.'),
                 ],
             ]],
             ['rich_text', array_merge([
-                'title' => 'Programme overview',
+                'title' => 'Cyberattacks have changed. Has your workforce?',
                 'width' => 'narrow',
                 'tone' => 'tint',
-                'body' => RichText::cleanDocument('<p>Cybersecurity is a business responsibility, not just an IT responsibility. As AI changes the way organisations work and attackers operate, security practices must keep pace.</p>'
-                    . '<p>This practical programme helps teams identify emerging risks, protect business information and systems, strengthen everyday decisions and prepare for incidents. Participants develop concrete improvement plans through case studies, demonstrations and exercises.</p>'
-                    . '<h3>Who should attend</h3>'
-                    . '<p>Business owners, executives, managers, HR, finance, operations, administration, IT, information security, risk, audit and compliance professionals. Suitable for SMEs and large organisations. No specialist cybersecurity background is required.</p>'),
-            ], $this->pic('overview-workshop', 'blocks/rich_text', 'right'))],
+                'body' => RichText::cleanDocument('<p>AI can make fraudulent messages, cloned voices and fake invoices more convincing. A rushed decision can cost your organization money, expose sensitive information or disrupt business operations.</p>'
+                    . '<ul><li>Would your finance team verify a request that sounds like your CEO?</li>'
+                    . '<li>Do employees know what information they must never share with AI tools?</li>'
+                    . '<li>Would your team know what to do when a critical account or system is compromised?</li></ul>'),
+                'button_text' => 'Prepare your team →',
+                'button_link' => '#register',
+            ], $this->pic('why', 'blocks/rich_text', 'left'))],
             ['feature_grid', [
-                'title' => 'What participants will gain',
-                'tone' => 'white',
+                'title' => 'Practical business readiness. Not just another awareness session.',
+                'subtitle' => 'Build the confidence to identify risks, strengthen business controls and plan meaningful improvements.',
+                'tone' => 'navy',
                 'columns' => '3',
+                'button_text' => 'Register a participant →',
+                'button_link' => '#register',
+                'secondary_text' => 'Register your team',
+                'secondary_link' => '#' . self::CORPORATE_ANCHOR,
                 'items' => [
-                    ['icon' => 'bi-bullseye', 'title' => 'Know your risks', 'text' => 'Identify and prioritise organisational cybersecurity risks, including those introduced by AI adoption.'],
-                    ['icon' => 'bi-eye', 'title' => 'Spot the deception', 'text' => 'Recognise phishing, AI-enabled impersonation and payment fraud, and practise independent verification.'],
-                    ['icon' => 'bi-shield-lock', 'title' => 'Protect what matters', 'text' => 'Protect accounts, devices, sensitive information and business processes, including the responsible use of AI tools.'],
-                    ['icon' => 'bi-person-gear', 'title' => 'Manage human risk', 'text' => 'Build continuous human cyber risk management practices that go beyond one-time awareness training.'],
-                    ['icon' => 'bi-life-preserver', 'title' => 'Be ready to respond', 'text' => 'Respond to incidents and create a 90-day improvement plan.'],
+                    ['icon' => 'bi-bullseye', 'title' => 'Recognize modern threats', 'text' => 'Understand how fraud, AI-assisted deception and account compromise can affect real business processes.'],
+                    ['icon' => 'bi-shield-lock', 'title' => 'Strengthen everyday controls', 'text' => 'Practice safer payment verification, access management, information handling and incident reporting.'],
+                    ['icon' => 'bi-clipboard-check', 'title' => 'Act on what you learn', 'text' => 'Develop a preliminary risk register, improvement checklist and 90-day action plan.'],
                 ],
             ]],
             ['rich_text', array_merge([
+                'title' => 'Learn by doing. Bring the results back to work.',
+                'width' => 'narrow',
+                'tone' => 'white',
+                'body' => RichText::cleanDocument('<p>Realistic case studies, instructor-led demonstrations and guided exercises help participants identify risks in their own work environments.</p>'
+                    . '<ul><li>Work through realistic impersonation and fraud scenarios.</li>'
+                    . '<li>Assess gaps in business security processes.</li>'
+                    . '<li>Practice incident reporting and response.</li>'
+                    . '<li>Explore continuous human risk management with a look at Forvention.</li></ul>'),
+                'button_text' => 'See the three-day programme →',
+                'button_link' => '#programme',
+            ], $this->pic('practice', 'blocks/rich_text', 'right'))],
+            ['cta_band', array_merge([
+                'title' => 'Make cybersecurity a shared business responsibility.',
+                'subtitle' => '12–14 January 2027 · ₦50,000 for all three days · Physical or virtual',
+                'primary_text' => 'Register your team →',
+                'primary_link' => '#' . self::CORPORATE_ANCHOR,
+            ], array_filter(['image' => $this->photo('band', 'blocks/cta_band'), 'image_alt' => $this->alt('band') ?: null]))],
+            ['rich_text', array_merge([
+                'anchor' => 'programme',
                 'title' => 'Day 1 · Tuesday, 12 January',
                 'width' => 'narrow',
                 'tone' => 'tint',
-                'body' => RichText::cleanDocument($this->day('Understanding business risks', [
-                    ['10 am–1 pm: Understanding Cybersecurity Threats and Business Exposure', 'Cybersecurity as a business responsibility; confidentiality, integrity and availability; business impact; malware, ransomware, account compromise, data breaches, insider and third-party threats; phishing, business email compromise and payment fraud; AI-assisted deception, voice cloning, deepfakes and attack automation.'],
-                    ['2–4 pm: Identifying and Assessing Organisational Cybersecurity Risks', 'Critical assets; threats, vulnerabilities and risk; existing controls; likelihood and impact; prioritisation, risk ownership and risk registers. Consider AI adoption, sensitive data exposure and third-party AI services when assessing risks.'],
-                ], 'Preliminary risk register.')),
+                'body' => RichText::cleanDocument($this->day('Know your risks. Understanding business risks in the AI era', [
+                    ['10 AM–1 PM: Modern cyber threats and business exposure', 'Business security responsibilities; confidentiality, integrity and availability; ransomware, account compromise, insider and supplier risk; phishing, payment fraud, AI-assisted deception, cloned voices and deepfakes.'],
+                    ['2–4 PM: Practical risk identification and assessment', 'Map critical assets, threats and vulnerabilities; evaluate likelihood and impact, existing controls and risk owners; consider AI adoption and sensitive data exposure.'],
+                ], 'A preliminary cybersecurity risk register.')),
             ], $this->pic('day1', 'blocks/rich_text', 'right'))],
             ['rich_text', array_merge([
                 'title' => 'Day 2 · Wednesday, 13 January',
                 'width' => 'narrow',
                 'tone' => 'white',
-                'body' => RichText::cleanDocument($this->day('Preventive controls', [
-                    ['10 am–1 pm: Protecting Business Accounts, Devices and Systems', 'Passwords, password managers, passkeys, MFA and limitations; least privilege; onboarding and offboarding; privileged accounts; endpoint protection, patching, authorised software, remote work, Wi-Fi and cloud security; permissions for AI-connected apps; 3-2-1 backups and recovery testing.'],
-                    ['2–4 pm: Securing Business Information and Operations', 'Information classification, secure storage, sharing and disposal, encryption, privacy responsibilities and safe AI use; confidential data in AI tools, approved tools and human review; independent payment verification, segregation of duties, vendor security and essential access; acceptable-use, remote-work, AI and reporting policies.'],
-                ], 'Cybersecurity improvement checklist.')),
+                'body' => RichText::cleanDocument($this->day('Close the gaps. Protecting your information, systems and operations', [
+                    ['10 AM–1 PM: Business accounts, devices and systems', 'Passwords, passkeys, MFA, least privilege and account handover; device protection, updates, remote work, cloud access and backup recovery testing.'],
+                    ['2–4 PM: Protect business information and operations', 'Information classification, secure storage and sharing, privacy, safe AI use, payment verification, supplier access, segregation of duties and essential workplace policies.'],
+                ], 'A controls and cybersecurity improvement checklist.')),
             ], $this->pic('day2', 'blocks/rich_text', 'left'))],
             ['rich_text', array_merge([
                 'title' => 'Day 3 · Thursday, 14 January',
                 'width' => 'narrow',
                 'tone' => 'tint',
-                'body' => RichText::cleanDocument($this->day('Human risk and resilience', [
-                    ['10 am–1 pm: Managing Human Cyber Risk and Building a Security Culture', 'Accidental, negligent and malicious behaviour; pressure, trust and convenience; role and process risks; AI-enabled deception and workplace AI use; knowledge versus behaviour; continuous role-specific learning, scenario assessments, targeted interventions, measurement, leadership accountability and a positive reporting culture.'],
-                    ['2–4 pm: Cybersecurity Incident Response and Organisational Resilience', 'Recognition, reporting, escalation, roles, containment, evidence preservation, communication, recovery, continuity and lessons learned; responding to suspected AI-enabled fraud; 90-day improvement planning with internal capability and support requirements.'],
-                ], '90-day cybersecurity improvement action plan.') . '<p>Daily lunch break: 1–2 pm. A morning break is also scheduled.</p>'),
+                'body' => RichText::cleanDocument($this->day('Prepare your people. Human risk, incident response and resilience', [
+                    ['10 AM–1 PM: Continuous human risk management', 'Role-specific risks, pressure and trust, security culture, ongoing learning and assessment, positive reporting and leadership accountability; a look at Forvention at work.'],
+                    ['2–4 PM: Live fraud exercise and incident response', 'Practice recognizing and escalating an incident, preserving evidence, communication, business continuity and recovery; develop a 90-day improvement plan with owners, priorities and dates.'],
+                ], 'A 90-day cybersecurity improvement action plan.') . '<p>Lunch break daily from 1 PM–2 PM. A morning break is also scheduled.</p>'),
+                'button_text' => 'Register for the full programme →',
+                'button_link' => '#register',
+                'secondary_text' => 'Request corporate invoice',
+                'secondary_link' => '#' . self::CORPORATE_ANCHOR,
             ], $this->pic('day3', 'blocks/rich_text', 'right'))],
-            ['cta_band', array_merge([
-                'title' => 'Prepare your organisation before an incident forces you to act',
-                'subtitle' => '12–14 January 2027 · 10 am–4 pm daily · ₦75,000 per participant',
-            ], $cta, array_filter(['image' => $this->photo('band', 'blocks/cta_band'), 'image_alt' => $this->alt('band') ?: null]))],
             ['feature_grid', [
-                'title' => 'Participation fee',
-                'tone' => 'tint',
+                'title' => 'For the people who make your business work.',
+                'subtitle' => 'Suitable for small, medium and large organizations. No specialist cybersecurity expertise is required.',
+                'tone' => 'white',
                 'columns' => '3',
+                'button_text' => 'Register colleagues across departments →',
+                'button_link' => '#' . self::CORPORATE_ANCHOR,
                 'items' => [
-                    ['icon' => 'bi-cash-coin', 'title' => '₦75,000 per participant', 'text' => 'For all three days.'],
-                    ['icon' => 'bi-person-check', 'title' => 'Register yourself', 'text' => 'Pay by bank transfer. Your seat is confirmed once the transfer is received.'],
-                    ['icon' => 'bi-building', 'title' => 'Register your team', 'text' => 'For several participants, or an organisation that needs an invoice, use the corporate registration below.'],
+                    ['icon' => 'bi-briefcase', 'title' => 'Business owners & management', 'text' => 'Understand exposure and prioritize improvements.'],
+                    ['icon' => 'bi-cash-coin', 'title' => 'Finance & procurement', 'text' => 'Strengthen verification and prevent avoidable fraud.'],
+                    ['icon' => 'bi-people', 'title' => 'HR & administration', 'text' => 'Improve staff security and access handling.'],
+                    ['icon' => 'bi-gear', 'title' => 'Operations', 'text' => 'Protect critical processes and continuity.'],
+                    ['icon' => 'bi-hdd-network', 'title' => 'IT & information security', 'text' => 'Align technical controls with workplace needs.'],
+                    ['icon' => 'bi-clipboard-data', 'title' => 'Risk, audit & compliance', 'text' => 'Identify and track security improvements.'],
                 ],
             ]],
+            ['resource_cards', [
+                'eyebrow' => 'Useful after the workshop',
+                'title' => 'Leave with resources you can put to work.',
+                'subtitle' => 'Develop preliminary tools to take back, refine and implement in your organization.',
+                'tone' => 'tint',
+                'items' => [
+                    ['style' => 'register', 'doc_title' => 'CYBERSECURITY RISK REGISTER', 'title' => 'Preliminary risk register', 'text' => 'Identify risks, priorities, potential impact and ownership.'],
+                    ['style' => 'checklist', 'doc_title' => 'SECURITY IMPROVEMENT CHECKLIST', 'title' => 'Controls & improvement checklist', 'text' => 'Review practical gaps and make proposed improvements specific.'],
+                    ['style' => 'plan', 'doc_title' => '90-DAY IMPROVEMENT PLAN', 'title' => '90-day action plan', 'text' => 'Set actionable priorities, owners and target dates.'],
+                ],
+                'note_title' => 'Also included: Certificate of Completion, participant handbook and templates.',
+                'note_text' => 'Lunch and refreshments are provided for participants attending physically.',
+                'button_text' => 'Register for the workshop →',
+                'button_link' => '#register',
+            ]],
+            ['price_card', [
+                'eyebrow' => 'Date, venue & participation fee',
+                'title' => 'Make the investment in your team’s readiness.',
+                'subtitle' => 'Join physically in Lagos or virtually on Zoom for the same participation fee. Limited places, by application.',
+                'tone' => 'navy',
+                'tiles' => [
+                    ['title' => '12–14 Jan 2027', 'text' => 'Tuesday–Thursday'],
+                    ['title' => '10 AM–4 PM', 'text' => 'Daily · WAT'],
+                    ['title' => 'Physical or virtual', 'text' => 'Attend in Lagos or live on Zoom'],
+                    ['title' => '4 Jan 2027', 'text' => 'Application deadline'],
+                ],
+                'venue_title' => 'Physical venue',
+                'venue_text' => 'Forward Edge Consulting Ltd., 58 Iwaya Road, Onike, Yaba, Lagos 100213, Nigeria',
+                'card_label' => 'All three days',
+                'price' => '₦50,000',
+                'price_note' => 'per participant',
+                'points' => [
+                    ['text' => 'Three days of practical instructor-led training'],
+                    ['text' => 'Handbook and workshop templates'],
+                    ['text' => 'Certificate of Completion'],
+                    ['text' => 'Lunch and refreshments for physical attendees'],
+                    ['text' => 'Same fee for physical or virtual participation'],
+                ],
+            ] + $register + $invoice],
             ['event_registration', array_merge([
                 'anchor' => 'register',
-                'title' => 'Register for Training',
-                'intro' => 'Register yourself. Pay by bank transfer; your seat is confirmed once the transfer is received.',
-                'button_text' => 'Continue to pay by bank transfer',
+                'title' => 'Register for training',
+                'intro' => '₦50,000 per participant. Payment by bank transfer through Paystack. Your seat is confirmed once payment has been received, subject to availability.',
+                'button_text' => 'Continue to pay ₦50,000',
                 'tone' => 'white',
             ], $this->corporateLink(self::CORPORATE_ANCHOR), $this->pic('register', 'blocks/event_registration', 'right'))],
             ['form', array_merge([
@@ -575,31 +655,41 @@ class CybersecurityForBusinessPageSeeder extends Seeder
                 'intro' => self::CORPORATE_INTRO,
                 'tone' => 'tint',
             ], $this->pic('corporate', self::CORPORATE_PHOTO_DIR, 'left'))],
+            ['cta_band', [
+                'title' => 'Have questions before registering?',
+                'subtitle' => 'Speak directly with the Forward Edge team about participation or payment.',
+                'primary_text' => 'Call ' . $phone,
+                'primary_link' => 'tel:' . preg_replace('/[^\d+]/', '', $phone),
+            ]],
             ['faq_list', [
                 'title' => 'Frequently asked questions',
                 'items' => [
-                    ['q' => 'Is this suitable for non-technical professionals?', 'a' => 'Yes. The programme is designed for both technical and non-technical business functions.'],
-                    ['q' => 'Can my organisation register multiple participants?', 'a' => 'Yes. Use corporate registration to request an invoice or register multiple attendees.'],
-                    ['q' => 'Do I need previous cybersecurity experience?', 'a' => 'No specialist background is required.'],
-                    ['q' => 'Is the fee for all three days?', 'a' => 'Yes. The participation fee is ₦75,000 per person for the full programme.'],
-                    self::ONLINE_FAQ,
-                    ['q' => 'Is this a specialist AI cybersecurity course?', 'a' => 'No. It is a comprehensive corporate cybersecurity programme that integrates AI-related threats and safe AI use into practical business security.'],
-                    ['q' => 'How can I ask questions?', 'a' => 'Use the contact details below, or send us a message from the contact page.'],
+                    ['q' => 'Is this workshop for technical professionals only?', 'a' => 'No. It is intended for business and technical roles, with plain-language explanations and practical business exercises. No specialist cybersecurity knowledge is required.'],
+                    ['q' => 'Is this an AI cybersecurity course?', 'a' => 'No. It is a comprehensive business cybersecurity programme that incorporates AI-enabled threats and responsible AI use alongside other security topics.'],
+                    ['q' => 'Is ₦50,000 the total fee for all three days?', 'a' => 'Yes. It is the full participation fee for the three-day workshop, per participant, and is the same for physical and virtual attendance.'],
+                    ['q' => 'Can my organization register several employees?', 'a' => 'Yes. Use the corporate invoice form to request an invoice for the team. Each participant pays ₦50,000.'],
+                    ['q' => 'How can I attend?', 'a' => 'Attend physically at Forward Edge Consulting in Onike, Yaba, Lagos, or virtually through a live Zoom session.'],
+                    ['q' => 'Will I receive a certificate and training materials?', 'a' => 'Yes. The fee includes the participant handbook, templates and a Certificate of Completion. Physical participants also receive lunch and refreshments.'],
+                    ['q' => 'How do I confirm my seat?', 'a' => 'Complete the registration process and payment, or request a corporate invoice. Places are limited and seats are confirmed after payment, subject to availability. Applications close on 4 January 2027.'],
+                    ['q' => 'Who can I contact with questions?', 'a' => 'Email ' . config('contact.email') . ' or call ' . $phone . '.'],
                 ],
             ]],
-            ['contact_info', [
-                'title' => 'Questions before you register?',
-                'subtitle' => 'Speak to the Forward Edge team.',
-                'tone' => 'tint',
-                'email' => config('contact.email'),
-                'phone' => config('contact.phone'),
-            ]],
             ['cta_band', array_merge([
-                'title' => 'Prepare your organisation before an incident forces you to act',
-            ], $cta, array_filter(['image' => $this->photo('closing', 'blocks/cta_band'), 'image_alt' => $this->alt('closing') ?: null]))],
+                'title' => 'Don’t wait for a cyber incident to discover what your team wasn’t prepared for.',
+                'subtitle' => 'Start 2027 with practical skills, stronger business security practices and a clear improvement plan. Applications close Monday 4 January 2027. Limited places.',
+                'primary_text' => 'Register for ₦50,000 →',
+                'primary_link' => '#register',
+            ] + $invoice, array_filter(['image' => $this->photo('closing', 'blocks/cta_band'), 'image_alt' => $this->alt('closing') ?: null]))],
         ];
     }
 
+    /** A feature card with a real photo on top. Without the photo file the card is created text-only. */
+    private function card(string $photo, string $title, string $text): array
+    {
+        $path = $this->photo($photo, 'blocks/feature_grid');
+
+        return ['title' => $title, 'text' => $text] + ($path ? ['image' => $path, 'image_alt' => $this->alt($photo)] : []);
+    }
     /** One day of the agenda: its theme, the two sessions and the practical takeaway. */
     private function day(string $theme, array $sessions, string $takeaway): string
     {

@@ -54,12 +54,12 @@ class CybersecurityForBusinessSeederTest extends TestCase
         $this->assertSame('draft', $page->status);
         $this->assertSame($event->id, $page->pageable_id);
         $this->assertSame('register', $event->cta_type);
-        $this->assertSame(7500000, $event->feeKobo());
+        $this->assertSame(5000000, $event->feeKobo());
         $this->assertSame($event->cta_form_id, Form::where('slug', 'cybersecurity-training-registration')->value('id'));
         $this->assertSame('2027-01-12', $event->start_date->toDateString());
         $this->assertSame('2027-01-14', $event->end_date->toDateString());
-        $this->assertSame(15, $page->blocks()->count());
-        $this->assertSame(['page_header', 'event_facts', 'feature_grid', 'rich_text', 'feature_grid', 'rich_text', 'rich_text', 'rich_text', 'cta_band', 'feature_grid', 'event_registration', 'form', 'faq_list', 'contact_info', 'cta_band'], $page->blocks()->pluck('type')->all());
+        $this->assertSame(18, $page->blocks()->count());
+        $this->assertSame(['page_header', 'event_facts', 'feature_grid', 'rich_text', 'feature_grid', 'rich_text', 'cta_band', 'rich_text', 'rich_text', 'rich_text', 'feature_grid', 'resource_cards', 'price_card', 'event_registration', 'form', 'cta_band', 'faq_list', 'cta_band'], $page->blocks()->pluck('type')->all());
         $this->get('/cybersecurity-for-business')->assertNotFound();
 
         $page->update(['status' => 'published']);
@@ -73,18 +73,17 @@ class CybersecurityForBusinessSeederTest extends TestCase
             ->assertSee('frontend/assets/css/cybersecurity-training.css', false)
             ->assertSee('frontend/assets/js/cybersecurity-training.js', false)
             ->assertSee('<h1>Cybersecurity for Business</h1>', false)
-            ->assertSee('12–14 January 2027 · Lagos and online')
-            ->assertSee('Three days of practical training to help your team spot AI-enabled fraud')
+            ->assertSee('Forward Edge Consulting · 3-day corporate workshop')
+            ->assertSee('Build a cyber-resilient organization in the age of AI.')
             ->assertSee('data-event-countdown="2027-01-12T10:00:00+01:00"', false)
-            ->assertSee('Request Corporate Invoice')
+            ->assertSee('Request corporate invoice')
             ->assertSee('id="register"', false)
             ->assertSee('id="corporate"', false)
             ->assertSeeInOrder(['id="register"', 'href="#corporate"', 'id="corporate"'], false)
-            ->assertSee('₦75,000')
-            ->assertSee('Iwaya Road, 58 Iwaya Rd, Yaba, Lagos State or online')
-            ->assertSee('Hybrid, instructor-led training.')
-            ->assertSee('Attend in person in Lagos or join online.')
-            ->assertSee('Continue to pay by bank transfer')
+            ->assertSee('₦50,000')
+            ->assertSee('58 Iwaya Road, Onike, Yaba, Lagos 100213')
+            ->assertSee('Physical in Yaba, Lagos or live on Zoom')
+            ->assertSee('Continue to pay ₦50,000')
             ->assertSee('name="answers[email]"', false)
             ->assertDontSee('[Insert');
 
@@ -157,7 +156,7 @@ class CybersecurityForBusinessSeederTest extends TestCase
 
         $this->get('/events?when=upcoming')->assertOk()->assertSee($event->title);
         $this->get(route('events.show', $event->slug))->assertRedirect($page->url);
-        $this->get($page->url)->assertOk()->assertSee('Programme overview')->assertSee('id="corporate"', false);
+        $this->get($page->url)->assertOk()->assertSee('Learn with a team that has done this before.')->assertSee('id="corporate"', false);
     }
 
     public function test_running_it_twice_changes_nothing_and_keeps_admin_edits(): void
@@ -204,7 +203,7 @@ class CybersecurityForBusinessSeederTest extends TestCase
 
         $this->assertSame('published', $page->fresh()->status);
         $this->assertSame('published', $event->fresh()->status);
-        $location = 'Iwaya Road, 58 Iwaya Rd, Yaba, Lagos State or online';
+        $location = 'Forward Edge Consulting Ltd., 58 Iwaya Road, Onike, Yaba, Lagos 100213, or live on Zoom';
         $this->assertSame($location, $event->fresh()->location);
         $this->assertNull($event->fresh()->venue);
         $this->assertSame(['Hybrid', '3 days'], array_column($event->fresh()->highlights, 'value'));
@@ -258,7 +257,7 @@ class CybersecurityForBusinessSeederTest extends TestCase
         $page = Page::where('slug', 'cybersecurity-for-business')->firstOrFail();
         $page->update(['status' => 'published']);
         $hero = $page->blocks()->where('type', 'page_header')->sole();
-        $overview = $page->blocks()->where('type', 'rich_text')->get()->firstWhere('data.title', 'Programme overview');
+        $overview = $page->blocks()->where('type', 'rich_text')->get()->first();
         $hero->update(['data' => [
             'title' => 'Cyber Threats Are Evolving. Is Your Organisation Keeping Up?',
             'kicker' => 'Cybersecurity for Business · 12–14 January 2027',
@@ -295,7 +294,7 @@ class CybersecurityForBusinessSeederTest extends TestCase
         $this->get($page->url)->assertOk()
             ->assertSee('has-mobile-slideshow')
             ->assertSeeInOrder([$hero->data['image'], $hero->data['slide_image']], false)
-            ->assertSeeInOrder(['12–14 January 2027 · Lagos and online', '<h1>Cybersecurity for Business</h1>', 'href="#register"', 'href="#corporate"'], false)
+            ->assertSeeInOrder(['Forward Edge Consulting · 3-day corporate workshop', '<h1>Cybersecurity for Business</h1>', 'href="#register"', 'href="#corporate"'], false)
             ->assertSee('Edited programme overview.')
             ->assertDontSee('While businesses use AI to improve productivity');
 

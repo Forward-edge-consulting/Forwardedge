@@ -23,6 +23,8 @@ final class PageBlueprint
             'events_grid',
             'event_facts',
             'event_registration',
+            'price_card',
+            'resource_cards',
             'cta_band',
             'faq_list',
             'feature_grid',
@@ -55,7 +57,7 @@ final class PageBlueprint
     /** Sections built in the current design. Pages that use them scroll natively so jump links and keyboard focus work. */
     public static function modernTypes(): array
     {
-        return ['page_header', 'rich_text', 'stats', 'form', 'events_grid', 'event_facts', 'event_registration', 'cta_band', 'faq_list', 'feature_grid', 'steps', 'quote_list', 'contact_info'];
+        return ['page_header', 'rich_text', 'stats', 'form', 'events_grid', 'event_facts', 'event_registration', 'price_card', 'resource_cards', 'cta_band', 'faq_list', 'feature_grid', 'steps', 'quote_list', 'contact_info'];
     }
 
     /** Types offered when adding a section. The two older form blocks keep rendering but are no longer offered. */
@@ -134,10 +136,15 @@ final class PageBlueprint
 
             /* ================= RICH TEXT ================= */
             'rich_text' => [
+                'anchor' => ['nullable', 'string', 'max:40', 'regex:/^[a-z][a-z0-9-]*$/'],
                 'title' => ['nullable', 'string', 'max:180'],
                 'body'  => ['required', 'string', 'max:30000'],
                 'width' => ['nullable', Rule::in(['narrow', 'wide'])],
                 'tone'  => ['nullable', Rule::in(['white', 'tint'])],
+                'button_text'    => ['nullable', 'string', 'max:60'],
+                'button_link'    => self::linkRule(),
+                'secondary_text' => ['nullable', 'string', 'max:60'],
+                'secondary_link' => self::linkRule(),
                 'image'      => $fileImg,
                 'image_alt'  => ['nullable', 'string', 'max:160'],
                 'image_side' => ['nullable', Rule::in(['left', 'right'])],
@@ -215,8 +222,14 @@ final class PageBlueprint
                 'subtitle'        => ['nullable', 'string', 'max:320'],
                 'tone'            => ['nullable', Rule::in(['white', 'tint', 'navy'])],
                 'columns'         => ['nullable', Rule::in(['2', '3', '4'])],
+                'button_text'    => ['nullable', 'string', 'max:60'],
+                'button_link'    => self::linkRule(),
+                'secondary_text' => ['nullable', 'string', 'max:60'],
+                'secondary_link' => self::linkRule(),
                 'items'           => ['required', 'array', 'min:1', 'max:12'],
                 'items.*.icon'    => ['nullable', 'string', 'max:60', 'regex:/^bi-[a-z0-9-]+$/'],
+                'items.*.image'   => $fileImg,
+                'items.*.image_alt' => ['nullable', 'string', 'max:160'],
                 'items.*.title'   => ['required', 'string', 'max:100'],
                 'items.*.text'    => ['nullable', 'string', 'max:400'],
                 'items.*.link_text' => ['nullable', 'string', 'max:60'],
@@ -254,6 +267,44 @@ final class PageBlueprint
                 'hours'           => ['nullable', 'string', 'max:200'],
             ],
 
+            /* ================= PRICE CARD (fee, dates and venue beside a price card) ================= */
+            'price_card' => [
+                'eyebrow'       => ['nullable', 'string', 'max:80'],
+                'title'         => ['required', 'string', 'max:200'],
+                'subtitle'      => ['nullable', 'string', 'max:400'],
+                'tone'          => ['nullable', Rule::in(['white', 'tint', 'navy'])],
+                'tiles'         => ['nullable', 'array', 'max:6'],
+                'tiles.*.title' => ['required_with:tiles', 'string', 'max:60'],
+                'tiles.*.text'  => ['nullable', 'string', 'max:120'],
+                'venue_title'   => ['nullable', 'string', 'max:60'],
+                'venue_text'    => ['nullable', 'string', 'max:300'],
+                'card_label'    => ['nullable', 'string', 'max:60'],
+                'price'         => ['required', 'string', 'max:30'],
+                'price_note'    => ['nullable', 'string', 'max:60'],
+                'points'        => ['nullable', 'array', 'max:10'],
+                'points.*.text' => ['required_with:points', 'string', 'max:160'],
+                'primary_text'   => ['nullable', 'string', 'max:60'],
+                'primary_link'   => self::linkRule(),
+                'secondary_text' => ['nullable', 'string', 'max:60'],
+                'secondary_link' => self::linkRule(),
+            ],
+
+            /* ================= RESOURCE CARDS (what participants take away, with a document picture) ================= */
+            'resource_cards' => [
+                'eyebrow'       => ['nullable', 'string', 'max:80'],
+                'title'         => ['required', 'string', 'max:200'],
+                'subtitle'      => ['nullable', 'string', 'max:400'],
+                'tone'          => ['nullable', Rule::in(['white', 'tint', 'navy'])],
+                'items'         => ['required', 'array', 'min:1', 'max:6'],
+                'items.*.title' => ['required', 'string', 'max:100'],
+                'items.*.text'  => ['nullable', 'string', 'max:300'],
+                'items.*.style' => ['nullable', Rule::in(['register', 'checklist', 'plan'])],
+                'items.*.doc_title' => ['nullable', 'string', 'max:60'],
+                'note_title'    => ['nullable', 'string', 'max:200'],
+                'note_text'     => ['nullable', 'string', 'max:400'],
+                'button_text'   => ['nullable', 'string', 'max:60'],
+                'button_link'   => self::linkRule(),
+            ],
             /* ================= CTA BAND ================= */
             'cta_band' => [
                 'title'          => ['required', 'string', 'max:200'],
@@ -574,7 +625,7 @@ final class PageBlueprint
                 }
 
                 // an internal path, or a jump to a section on the same page (#interest)
-                if (is_string($value) && (str_starts_with($value, '/') || preg_match('/^#[A-Za-z][\w\-:.]*$/', $value))) {
+                if (is_string($value) && (str_starts_with($value, '/') || preg_match('/^#[A-Za-z][\w\-:.]*$/', $value) || preg_match('/^(tel|mailto):\S+$/i', $value))) {
                     return;
                 }
 

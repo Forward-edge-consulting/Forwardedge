@@ -32,6 +32,8 @@ $blockMeta = [
     'events_grid'      => ['icon' => 'bi-calendar-event',      'color' => '#5f7174', 'label' => 'Events list'],
     'event_facts'      => ['icon' => 'bi-geo-alt',             'color' => '#5f7174', 'label' => 'Event details'],
     'event_registration' => ['icon' => 'bi-bank',             'color' => '#5f7174', 'label' => 'Event registration (pay)'],
+    'price_card'       => ['icon' => 'bi-cash-coin',           'color' => '#5f7174', 'label' => 'Price and venue card'],
+    'resource_cards'   => ['icon' => 'bi-file-earmark-text',   'color' => '#5f7174', 'label' => 'Takeaway documents'],
     'cta_band'         => ['icon' => 'bi-megaphone',           'color' => '#5f7174', 'label' => 'Call to action band'],
     'faq_list'         => ['icon' => 'bi-patch-question',      'color' => '#5f7174', 'label' => 'Questions (FAQ)'],
     'feature_grid'     => ['icon' => 'bi-grid-3x2-gap',        'color' => '#5f7174', 'label' => 'Feature cards'],

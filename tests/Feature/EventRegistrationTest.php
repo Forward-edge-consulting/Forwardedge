@@ -361,7 +361,7 @@ class EventRegistrationTest extends TestCase
         Mail::clearResolvedInstance('mail.manager');
         config(['mail.default' => 'smtp', 'mail.mailers.smtp' => ['transport' => 'smtp', 'host' => '127.0.0.1', 'port' => 1, 'timeout' => 2]]);
 
-        $this->webhook($this->success($order))->assertServiceUnavailable();
+        $this->webhook($this->success($order))->assertOk();
 
         $order->refresh();
         $this->assertSame('paid', $order->status);
@@ -369,7 +369,7 @@ class EventRegistrationTest extends TestCase
         $this->assertNull($order->welcome_sent_at);
         $this->assertNull($order->team_notified_at);
         $this->get(route('events.payment.return', ['reference' => $order->reference]))
-            ->assertSee('We’ll email your receipt')->assertDontSee('A receipt has been sent');
+            ->assertSee('may take a little while')->assertDontSee('A receipt has been sent');
 
         app()->forgetInstance('mail.manager');
         Mail::clearResolvedInstance('mail.manager');

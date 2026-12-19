@@ -16,3 +16,9 @@ Use real photographs you hold the licence for. Do not reuse images already on th
 Source: all from Pexels (free to use, no attribution required). Pexels photo ids:
 hero-lagos-workshop 30689320 (Ninthgrid), overview-workshop 9301295 (Mikhail Nilov)
 hero 8761329, previous overview 1181361, day1 5792860, day2 1181336, day3 12903122, band 1181427, register 30690402, corporate 6077778 (KATRIN BOLOVTSOVA), closing 1181354
+
+Real Forward Edge photos (from the Forward Edge website, not stock):
+  card-international.jpg  study-tour group photo, "International workshops" card
+  card-bootcamp.jpg       bootcamp group photo, "Local cybersecurity bootcamps" card
+  card-training.jpg       training session, "Professional training" card
+  why.jpg, practice.jpg   facilitator speaking, beside "Cyberattacks have changed" and "Learn by doing"

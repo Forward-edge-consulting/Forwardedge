@@ -1,5 +1,13 @@
 @extends('user.master_page')
 @section('title', 'Gallery | Forward Edge Consulting')
+@section('body_attributes', 'data-native-scroll')
+@push('styles')
+<style>
+    .fe-gallery-frame { height: 420px; overflow: hidden; }
+    .fe-gallery-frame img { width: 100%; height: 100%; object-fit: cover; object-position: center; display: block; }
+    @media (max-width: 767px) { .fe-gallery-frame { height: auto; aspect-ratio: 4 / 5; } }
+</style>
+@endpush
 @section('main')
     @include('user.partials.breadcrumb')
     <!-- start: Team Section -->
@@ -36,10 +44,10 @@
             <div class="row">
                 @forelse($photos as $index => $photo)
                     <div class="col-lg-3 col-sm-6">
-                        <div class="team-item wow fadeInUp" data-wow-delay="{{ 0.1 + $index * 0.2 }}s">
+                        <div class="team-item">
                             <div class="team-img">
-                                <div class="team-img-inner"  style="height: 420px; overflow: hidden; ">
-                                    <img src="{{ asset('storage/' . $photo->image) }}" alt="{{ $photo->title }}" style="width: 100%; height: 100%; object-fit: cover; object-position: center;">
+                                <div class="team-img-inner fe-gallery-frame">
+                                    <img src="{{ asset('storage/' . $photo->image) }}" alt="{{ $photo->title }}" loading="lazy" decoding="async">
                                 </div>
                             </div>
                             {{-- <div class="team-content text-center mt-3">

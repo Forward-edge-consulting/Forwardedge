@@ -13,7 +13,10 @@
             <header class="fe-form-card-head">
                 @if ($state === 'paid')
                     <h1>You are registered</h1>
-                    <p class="fe-form-intro">Payment received. @if ($order->receipt_sent_at) A receipt has been sent to {{ $order->email }}. @else We’ll email your receipt to {{ $order->email }}. @endif</p>
+                    <p class="fe-form-intro">Payment received. Your seat is confirmed.
+                        @if ($order->receipt_sent_at) A receipt has been sent to {{ $order->email }}.
+                        @else Your confirmation email to {{ $order->email }} may take a little while, or may not arrive at all. That does not affect your registration. Please keep your reference below (take a screenshot) and contact us if you need anything.
+                        @endif</p>
                 @elseif ($state === 'pending')
                     <h1>Waiting for your transfer</h1>
                     <p class="fe-form-intro">We have not received the transfer yet. Bank transfers can take a few minutes. This page checks again every 20 seconds, and we will email you the moment it arrives.</p>
@@ -30,6 +33,9 @@
                 <div><dt>Amount</dt><dd>₦{{ number_format($order->amount, 2) }}</dd></div>
                 <div><dt>Reference</dt><dd>{{ $order->reference }}</dd></div>
             </dl>
+            @if ($state === 'paid' && !$order->welcome_sent_at)
+                <p class="fe-form-intro" style="margin-top:18px">Questions? Call {{ config('contact.phone') }} or email {{ config('contact.email') }}.</p>
+            @endif
             <p style="margin-top:24px">
                 @if (in_array($state, ['failed', 'cancelled'], true))
                     <a class="fe-pb-btn" href="{{ route('events.show', $event->slug) }}#register">Try again</a>

@@ -425,6 +425,22 @@
 
                         @include('user.partials.form-popup')
                         @stack('scripts')
+                        <script>
+                            // Safety net: the scroll-reveal animation can fail to fire on phones, which leaves
+                            // content invisible. Anything still hidden shortly after load is shown.
+                            (function () {
+                                function reveal() {
+                                    document.querySelectorAll('.wow').forEach(function (el) {
+                                        if (window.getComputedStyle(el).visibility === 'hidden') {
+                                            el.style.visibility = 'visible';
+                                            el.style.animationName = 'none';
+                                        }
+                                    });
+                                }
+                                window.addEventListener('load', function () { setTimeout(reveal, 1800); });
+                                setTimeout(reveal, 4000);
+                            })();
+                        </script>
 </body>
 
 </html>

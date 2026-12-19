@@ -38,7 +38,7 @@ class EventPayments
      * @param array $tx Paystack's transaction object (data) for this reference
      * @return bool true only when this call is the one that marked the order paid
      */
-    public function settle(EventOrder $order, array $tx): bool
+    public function settle(EventOrder $order, array $tx, bool $deferMail = false): bool
     {
         $newlyPaid = false;
 
@@ -78,13 +78,22 @@ class EventPayments
         $order->refresh();
 
         if ($order->isPaid() && !$this->confirmationsSent($order)) {
-            Cache::lock('event-confirmations:' . $order->id, 120)->get(function () use ($order) {
+            $send = function () use ($order) {
+                Cache::lock('event-confirmations:' . $order->id, 120)->get(function () use ($order) {
+                    $order->refresh();
+                    if ($order->isPaid()) {
+                        $this->sendConfirmations($order);
+                    }
+                });
+            };
+
+            if ($deferMail) {
+                // The visitor sees their confirmation first; a slow or unreachable mail server never makes them wait.
+                defer($send);
+            } else {
+                $send();
                 $order->refresh();
-                if ($order->isPaid()) {
-                    $this->sendConfirmations($order);
-                }
-            });
-            $order->refresh();
+            }
         }
 
         return $newlyPaid;
