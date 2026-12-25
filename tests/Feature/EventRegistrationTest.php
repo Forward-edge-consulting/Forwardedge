@@ -369,7 +369,7 @@ class EventRegistrationTest extends TestCase
         $this->assertNull($order->welcome_sent_at);
         $this->assertNull($order->team_notified_at);
         $this->get(route('events.payment.return', ['reference' => $order->reference]))
-            ->assertSee('may take a little while')->assertDontSee('A receipt has been sent');
+            ->assertSee('our team will follow up with you directly')->assertDontSee('A receipt has been sent');
 
         app()->forgetInstance('mail.manager');
         Mail::clearResolvedInstance('mail.manager');
